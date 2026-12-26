@@ -221,6 +221,7 @@ input[type=range]{accent-color:var(--accent)}
       </div>
       <div class="row" style="margin-top:8px;gap:10px">
         <span class="hint" id="loopInfo">Loop region: whole song</span>
+        <button id="loopAuto" title="Set the loop region to fit your notes: from the first note to the end of the last one">⤢ Auto detect loop region</button>
         <button id="loopReset" title="Remove the loop start/end markers" disabled>✕ Reset loop region</button>
       </div>
       <div id="rollMsg" class="hint" style="min-height:20px;margin-top:4px;color:#f0a39b;opacity:0;transition:opacity .3s"></div>
@@ -1953,7 +1954,7 @@ function drawRuler() {
     if (bar && ab < Tr) { g.fillStyle = pg ? "#cfe58a" : "#7d8a70"; g.font = (pg ? "600 " : "") + "10px system-ui"; g.fillText(pg ? `P${ab / 64 + 1}` : String(ab % 64).padStart(2, "0"), x + 3, 11); }
   }
   // region (or drag preview)
-  const reg = rulerDrag && rulerDrag.moved ? { s: Math.min(rulerDrag.b0, rulerDrag.b1), e: Math.max(rulerDrag.b0, rulerDrag.b1) } : M.region;
+  const reg = rulerDrag && rulerDrag.mode !== "edge" && rulerDrag.moved ? { s: Math.min(rulerDrag.b0, rulerDrag.b1), e: Math.max(rulerDrag.b0, rulerDrag.b1) } : M.region;
   if (reg && reg.e > reg.s) {
     const xs = xOfRow(reg.s - base), xe = xOfRow(reg.e - base);
     const a = Math.max(LEFT, xs), b = Math.min(w, xe);
@@ -1976,22 +1977,48 @@ function drawRuler() {
   // (the playhead handle lives on the strip below the ruler)
 }
 const rulerPos = (e) => { const r = ruler.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+// which loop flag (if any) is under x: "s" = green start, "e" = orange end
+function rulerFlagAt(x) {
+  const r = M.region; if (!r) return null;
+  const base = M.viewPat * 64, xs = xOfRow(r.s - base), xe = xOfRow(r.e - base);
+  const ds = Math.abs(x - xs), de = Math.abs(x - xe);
+  if (Math.min(ds, de) > 8) return null;
+  return ds <= de ? (x > xs + 1 && de <= 8 ? "e" : "s") : "e";
+}
 ruler.addEventListener("pointerdown", (e) => {
   const { x } = rulerPos(e); if (x < LEFT) return;
   e.preventDefault();
+  const flag = e.button === 0 && rulerFlagAt(x);
+  if (flag) {   // grab one flag: only that end moves, the other stays put
+    rulerDrag = { mode: "edge", edge: flag, base: { ...M.region } };
+    ruler.setPointerCapture(e.pointerId); ruler.style.cursor = "ew-resize";
+    return;
+  }
   const b = regionBoundaryAt(x);
   rulerDrag = { x0: x, b0: b, b1: b, moved: false, start: e.button === 2 || e.shiftKey };
   ruler.setPointerCapture(e.pointerId);
 });
 ruler.addEventListener("pointermove", (e) => {
   const { x } = rulerPos(e);
-  if (!rulerDrag) { ruler.title = x < LEFT ? "" : "Click: set the loop END here · Shift+click or right-click: set the START · drag: set both"; return; }
+  if (!rulerDrag) {
+    const flag = x >= LEFT && rulerFlagAt(x);
+    ruler.style.cursor = flag ? "ew-resize" : "pointer";
+    ruler.title = x < LEFT ? "" : flag ? (flag === "s" ? "Drag to move the loop START (the end stays put)" : "Drag to move the loop END (the start stays put)") : "Click: set the loop END here · Shift+click or right-click: set the START · drag: set both · drag a flag to move just that end";
+    return;
+  }
+  if (rulerDrag.mode === "edge") {
+    const b = regionBoundaryAt(x), r = rulerDrag.base;
+    M.region = rulerDrag.edge === "s" ? { s: Math.min(b, r.e - 1), e: r.e } : { s: r.s, e: Math.max(b, r.s + 1) };
+    M.region.s = Math.max(0, M.region.s); M.region.e = Math.min(totalRows(), M.region.e);
+    rulerDrag.changed = true; updateRegionUI(); drawRoll(); return;
+  }
   if (Math.abs(x - rulerDrag.x0) > 4) rulerDrag.moved = true;
   rulerDrag.b1 = regionBoundaryAt(x);
   drawRuler();
 });
 ruler.addEventListener("pointerup", () => {
   const d = rulerDrag; rulerDrag = null; if (!d) return;
+  if (d.mode === "edge") { ruler.style.cursor = "pointer"; if (d.changed) rollMsg(d.edge === "s" ? "Loop start moved." : "Loop end moved."); return; }
   if (d.moved && d.b1 !== d.b0) { setRegion(Math.min(d.b0, d.b1), Math.max(d.b0, d.b1), `Looping ${Math.abs(d.b1 - d.b0)} rows. Press ▶ to hear them repeat.`); return; }
   const b = d.b0, r = M.region;
   if (d.start) {
@@ -2577,6 +2604,19 @@ function updateEndChip() {
   chip.querySelector("button").onclick = () => { pushUndo(); M.loopEnd = null; updateEndChip(); drawRoll(); say("End marker removed"); };
 }
 // Trim silence: drop empty patterns at the end, then end the song at the bar after the last note/cut.
+// Auto detect: loop region from the first note's start to where the last note ends (any channel, echoes included)
+$("loopAuto").onclick = () => {
+  const T = totalRows(); let s0 = Infinity, e0 = -1;
+  for (let ch = 0; ch < 4; ch++) for (const n of channelNotes(M.cells[ch])) {
+    s0 = Math.min(s0, n.row);
+    // a note that rings on to the end of the song (no note-off): count it to the end of its bar
+    const end = n.cut !== null ? n.cut : n.end < T ? n.end : Math.min(T, Math.ceil((n.row + 1) / 16) * 16);
+    e0 = Math.max(e0, end);
+  }
+  if (e0 < 0) { rollMsg("No notes yet, so there's nothing to fit the loop to."); return; }
+  setRegion(s0, e0, `Loop region set to fit your notes: ${fmtRow(s0)} → ${fmtRow(e0 - 1)} (${e0 - s0} rows).`);
+  ensureVisible(s0, 0); drawRoll();
+};
 // Trim to loop: keep only the loop region (start..end), so the song starts at the loop start and ends at the loop end.
 $("mTrimLoop").onclick = () => {
   const r = M.region;
