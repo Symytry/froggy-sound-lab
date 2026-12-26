@@ -121,6 +121,7 @@ input[type=range]{accent-color:var(--accent)}
   </div>
 </header>
 <main>
+  <div class="hint" style="margin:0 0 8px">Hotkeys: <b>Space</b> play / pause · tap <b>Ctrl</b> record · tap <b>Shift</b> back to the start · hold <b>Space</b> and drag over the notes to pan</div>
   <div id="audioBanner" class="banner">Click anywhere (or press a key) to switch on audio. No MIDI keyboard? Play with your computer keys: <b>A W S E D F T G Y H U J K</b> (Z / X = octave down / up).</div>
 
   <div class="tabs">
@@ -165,9 +166,9 @@ input[type=range]{accent-color:var(--accent)}
         <label class="inline"><input id="mVel" type="checkbox"> Velocity → volume (Cxx effect)</label>
       </div>
       <div class="row" style="margin-top:10px">
-        <button id="mRec" class="rec">● Record</button>
+        <button id="mRec" class="rec" title="Record (tap Ctrl)">● Record</button>
         <button id="mStop">■ Stop</button>
-        <div class="transport"><button id="mTstart" title="Move to start" aria-label="Move to start"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="2.4" height="12"/><path d="M13 6v12L6 12z M20 6v12l-7-6z"/></svg></button><button id="mTpgB" title="Back 1 page" aria-label="Back 1 page"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 6v12L4 12z M20 6v12l-8-6z"/></svg></button><button id="mTb4" title="Back 4 rows" aria-label="Back 4 rows"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M13 6v12L5 12z"/><text x="15" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text></svg></button><button id="mTb1" title="Back 1 row" aria-label="Back 1 row"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="5" y="6" width="2.4" height="12"/><path d="M19 6v12L9 12z"/></svg></button><button id="mPlay" class="primary tplay" title="Play / pause" aria-label="Play / pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 5v14l12-7z"/></svg></button><button id="mTf1" title="Forward 1 row" aria-label="Forward 1 row"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 6v12l10-6z"/><rect x="16.6" y="6" width="2.4" height="12"/></svg></button><button id="mTf4" title="Forward 4 rows" aria-label="Forward 4 rows"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><text x="2" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text><path d="M11 6v12l8-6z"/></svg></button><button id="mTpgF" title="Forward 1 page" aria-label="Forward 1 page"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l8-6z M12 6v12l8-6z"/></svg></button><button id="mTend" title="Move to end" aria-label="Move to end"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l7-6z M11 6v12l7-6z"/><rect x="18.6" y="6" width="2.4" height="12"/></svg></button></div>
+        <div class="transport"><button id="mTstart" title="Move to start (tap Shift)" aria-label="Move to start"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="2.4" height="12"/><path d="M13 6v12L6 12z M20 6v12l-7-6z"/></svg></button><button id="mTpgB" title="Back 1 page" aria-label="Back 1 page"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 6v12L4 12z M20 6v12l-8-6z"/></svg></button><button id="mTb4" title="Back 4 rows" aria-label="Back 4 rows"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M13 6v12L5 12z"/><text x="15" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text></svg></button><button id="mTb1" title="Back 1 row" aria-label="Back 1 row"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="5" y="6" width="2.4" height="12"/><path d="M19 6v12L9 12z"/></svg></button><button id="mPlay" class="primary tplay" title="Play / pause (Space)" aria-label="Play / pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 5v14l12-7z"/></svg></button><button id="mTf1" title="Forward 1 row" aria-label="Forward 1 row"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 6v12l10-6z"/><rect x="16.6" y="6" width="2.4" height="12"/></svg></button><button id="mTf4" title="Forward 4 rows" aria-label="Forward 4 rows"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><text x="2" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text><path d="M11 6v12l8-6z"/></svg></button><button id="mTpgF" title="Forward 1 page" aria-label="Forward 1 page"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l8-6z M12 6v12l8-6z"/></svg></button><button id="mTend" title="Move to end" aria-label="Move to end"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l7-6z M11 6v12l7-6z"/><rect x="18.6" y="6" width="2.4" height="12"/></svg></button></div>
         <button id="mLoop" class="loopbtn on" aria-pressed="true" title="Loop playback: ON (click to turn off)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/></svg><span>Loop</span></button>
         <span class="status" id="mPos">Pattern 1 · Row 00</span>
         <span class="livenote" id="mLive" aria-live="polite"></span>
@@ -177,6 +178,7 @@ input[type=range]{accent-color:var(--accent)}
         <select id="mClearSel"><option value="all">All channels</option><option value="0">Duty 1</option><option value="1">Duty 2</option><option value="2">Wave</option><option value="3">Noise</option></select>
         <button id="mClear">Clear</button>
         <button id="mTrim" title="Remove empty patterns at the end and end the song at the bar after your last note">✂ Trim silence</button>
+        <button id="mTrimLoop" title="Cut the song down to the loop region: it starts at the loop start and ends at the loop end" disabled>✂ Trim to loop</button>
         <button id="mExport" class="primary" title="Save the song as a .uge for GB Studio (Ctrl+S)">💾 Save .uge</button>
       </div>
     </div>
@@ -232,6 +234,7 @@ input[type=range]{accent-color:var(--accent)}
               <option value="echo">Echo / reverb tail (same channel)</option>
               <option value="cascade">Cascade (softer copy of the previous note)</option>
               <option value="xecho">Echo on another channel</option>
+              <option value="nextrev">Reverb on the next note (same channel or another)</option>
               <option value="arp">Arpeggio chord</option>
               <option value="vib">Vibrato</option>
             </select>
@@ -300,7 +303,7 @@ input[type=range]{accent-color:var(--accent)}
         <button id="sRec" class="rec" title="Record total: the clock runs, so your notes land where you play them in time (pauses and all). Records on top of what is there.">● Record total</button>
         <button id="sRecX" class="rec" title="Record exact: no clock. Each note you play goes straight after the previous one, so only the notes are kept, with no gaps.">● Record exact</button>
         <button id="sStop">■ Stop</button>
-        <div class="transport"><button id="sTstart" title="Move to start" aria-label="Move to start"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="2.4" height="12"/><path d="M13 6v12L6 12z M20 6v12l-7-6z"/></svg></button><button id="sTpgB" title="Back 1 second (60 frames)" aria-label="Back 1 second (60 frames)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 6v12L4 12z M20 6v12l-8-6z"/></svg></button><button id="sTb4" title="Back 4 frames" aria-label="Back 4 frames"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M13 6v12L5 12z"/><text x="15" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text></svg></button><button id="sTb1" title="Back 1 frame" aria-label="Back 1 frame"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="5" y="6" width="2.4" height="12"/><path d="M19 6v12L9 12z"/></svg></button><button id="sPlay" class="primary tplay" title="Play / pause" aria-label="Play / pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 5v14l12-7z"/></svg></button><button id="sTf1" title="Forward 1 frame" aria-label="Forward 1 frame"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 6v12l10-6z"/><rect x="16.6" y="6" width="2.4" height="12"/></svg></button><button id="sTf4" title="Forward 4 frames" aria-label="Forward 4 frames"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><text x="2" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text><path d="M11 6v12l8-6z"/></svg></button><button id="sTpgF" title="Forward 1 second (60 frames)" aria-label="Forward 1 second (60 frames)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l8-6z M12 6v12l8-6z"/></svg></button><button id="sTend" title="Move to end" aria-label="Move to end"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l7-6z M11 6v12l7-6z"/><rect x="18.6" y="6" width="2.4" height="12"/></svg></button></div>
+        <div class="transport"><button id="sTstart" title="Move to start (tap Shift)" aria-label="Move to start"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="2.4" height="12"/><path d="M13 6v12L6 12z M20 6v12l-7-6z"/></svg></button><button id="sTpgB" title="Back 1 second (60 frames)" aria-label="Back 1 second (60 frames)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 6v12L4 12z M20 6v12l-8-6z"/></svg></button><button id="sTb4" title="Back 4 frames" aria-label="Back 4 frames"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M13 6v12L5 12z"/><text x="15" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text></svg></button><button id="sTb1" title="Back 1 frame" aria-label="Back 1 frame"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="5" y="6" width="2.4" height="12"/><path d="M19 6v12L9 12z"/></svg></button><button id="sPlay" class="primary tplay" title="Play / pause (Space)" aria-label="Play / pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 5v14l12-7z"/></svg></button><button id="sTf1" title="Forward 1 frame" aria-label="Forward 1 frame"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 6v12l10-6z"/><rect x="16.6" y="6" width="2.4" height="12"/></svg></button><button id="sTf4" title="Forward 4 frames" aria-label="Forward 4 frames"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><text x="2" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text><path d="M11 6v12l8-6z"/></svg></button><button id="sTpgF" title="Forward 1 second (60 frames)" aria-label="Forward 1 second (60 frames)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l8-6z M12 6v12l8-6z"/></svg></button><button id="sTend" title="Move to end" aria-label="Move to end"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l7-6z M11 6v12l7-6z"/><rect x="18.6" y="6" width="2.4" height="12"/></svg></button></div>
         <button id="sLoop" class="loopbtn on" aria-pressed="true" title="Loop playback: ON (click to turn off)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/></svg><span>Loop</span></button>
         <span class="status" id="sInfo">No take yet</span>
         <span class="livenote" id="sLive" aria-live="polite"></span>
@@ -1190,7 +1193,7 @@ const selKey = (ch, row) => ch + ":" + row;
 const parseKey = (k) => k.split(":").map(Number);
 const cloneCells = () => M.cells.map((a) => a.slice());
 function pushUndo(cellsSnapshot) {
-  M.undoStack.push({ cells: cellsSnapshot || cloneCells(), patterns: M.patterns, loopEnd: M.loopEnd });
+  M.undoStack.push({ cells: cellsSnapshot || cloneCells(), patterns: M.patterns, loopEnd: M.loopEnd, region: M.region ? { ...M.region } : null });
   if (M.undoStack.length > 60) M.undoStack.shift();
 }
 function undo() {
@@ -1198,6 +1201,7 @@ function undo() {
   if (!s) return;
   M.patterns = s.patterns; $("mPats").value = M.patterns; M.loopEnd = s.loopEnd;
   M.cells = s.cells; resizeCells(); selection.clear();
+  if ("region" in s) { M.region = s.region; if (typeof updateRegionUI === "function") updateRegionUI(); }
   M.viewPat = Math.min(M.viewPat, M.patterns - 1); M.curRow = Math.min(M.curRow, totalRows() - 1);
   renderPatBtns(); updateEndChip(); updatePosUI(M.curRow); drawRoll();
 }
@@ -1637,7 +1641,8 @@ function setNoteEnd(cells, ch, row, end) {
   if (end < next && end < T && !a[end]) a[end] = CUT();
 }
 roll.addEventListener("pointerdown", (e) => {
-  if (e.button === 1 || (e.button === 0 && spaceHeld)) {   // Space+drag (or middle-drag) pans
+  if (e.button === 1 || (e.button === 0 && spaceHeld)) {
+    if (spaceHeld) spacePanned = true;   // Space+drag (or middle-drag) pans
     e.preventDefault();
     const { x, y } = rollPos(e);
     drag = { mode: "pan", px: x, py: y, abs0: M.viewPat * 64 + V.x0, top0: V.top };
@@ -1927,6 +1932,7 @@ function updateRegionUI() {
   const r = M.region;
   $("loopInfo").textContent = r ? `Loop region: ${fmtRow(r.s)} → ${fmtRow(r.e - 1)} (${r.e - r.s} rows)` : "Loop region: whole song (click the ruler to set an end point)";
   $("loopReset").disabled = !r;
+  if ($("mTrimLoop")) $("mTrimLoop").disabled = !r;
 }
 function drawRuler() {
   const dpr = window.devicePixelRatio || 1, w = ruler.clientWidth || 600, h = RULER_H;
@@ -2058,6 +2064,7 @@ function showCtxMenu(x, y) {
     <div class="ctxsep"></div>
     ${item("Copy to page at position…", "form:page", !n, "Copy the selected notes to another page (or a new one)")}
     ${item("Cascade notes (move along the timeline)…", "form:cascade", !n, "Move the selected notes later or earlier by a number of rows")}
+    ${item("Volume…", "form:vol", !n, "Set how loud the selected notes play (a Cxx set-volume effect)")}
     <div class="ctxsep"></div>
     ${item("Copy (Ctrl+C)", "clip", !n)}${item("Cut (Ctrl+X)", "cut", !n)}${item("Delete", "del", !n)}`;
   ctxMenu.classList.remove("hidden");
@@ -2124,6 +2131,26 @@ function copyToPage(pageVal, startRow) {
   renderPatBtns(true); drawRoll();
   rollMsg(`Copied ${placed.length} note${placed.length > 1 ? "s" : ""} to page ${page + 1}, row ${String(r0 % 64).padStart(2, "0")}. Ctrl/Cmd+Z undoes.`);
 }
+/** Set the volume (1–15) of the selected notes with a Cxx effect on each note's row; null = back to the instrument's volume. */
+function setNotesVolume(v) {
+  const items = selectedNoteItems(); if (!items.length) { rollMsg("Select some notes first."); return; }
+  pushUndo();
+  let done = 0, skipped = 0;
+  for (const { ch, n } of items) {
+    const a = M.cells[ch], c = a[n.row];
+    if (!c || c.note == null) continue;
+    if (c.fx != null && c.fx !== 12) { skipped++; continue; }   // one effect per row (arpeggio / vibrato already there)
+    if (v == null) a[n.row] = { ...c, fx: null, fxp: 0 };
+    else {
+      // keep an envelope already set on the note (e.g. an echo's slow fade); otherwise use the instrument's
+      const fxp = c.fx === 12 && ch !== 2 ? (c.fxp & 0xf0) | v : cParam(ch, instFor(ch, c.inst), v);
+      a[n.row] = { ...c, fx: 12, fxp };
+    }
+    done++;
+  }
+  drawRoll();
+  rollMsg(done ? `${v == null ? "Back to the instrument's volume" : `Volume ${v}/15`} on ${done} note${done > 1 ? "s" : ""}${skipped ? ` (${skipped} skipped: an arpeggio or vibrato is on that row)` : ""}. Ctrl/Cmd+Z undoes.` : "Couldn't change those notes: each already has another effect on its first row.");
+}
 function cascadeNotes(by, stagger) {
   const items = selectedNoteItems(); if (!items.length) { rollMsg("Select some notes first."); return; }
   by = by | 0; if (!by) return;
@@ -2145,6 +2172,17 @@ function showCtxForm(kind) {
       <label>Start at row (0–63) <input id="cfRow" type="number" min="0" max="63" value="${firstRow}"></label>
       <div class="hint">The notes keep their spacing and channels. Row ${String(firstRow).padStart(2, "0")} keeps their current position on the page.</div>
       <div class="row"><button class="ctxitem ctxback" data-form="back">◀ Back</button><button class="primary" data-form="page">Copy</button></div></div>`;
+  } else if (kind === "vol") {
+    const f = items[0], v0 = f ? noteVolume(f.ch, f.n.cell) : 12;
+    ctxMenu.innerHTML = `<div class="ctxhead">Volume of ${items.length} note${items.length > 1 ? "s" : ""}</div>
+      <div class="ctxform"><label>Volume <span style="display:flex;gap:8px;align-items:center"><input id="cfVol" type="range" min="1" max="15" value="${v0}" style="flex:1"><b id="cfVolLbl" style="min-width:44px">${v0} / 15</b></span></label>
+      <div class="row" style="gap:4px">${[[4, "25%"], [8, "50%"], [11, "75%"], [15, "100%"]].map(([v, t]) => `<button class="ctxitem" data-volset="${v}" style="flex:1;text-align:center">${t}</button>`).join("")}</div>
+      <div class="hint">Written as a Cxx "set volume" on each note, which GB Studio plays. Wave only has 4 levels (full, half, quarter, mute), so it rounds. Notes with an arpeggio or vibrato on their first row are skipped (one effect per row).</div>
+      <div class="row"><button class="ctxitem ctxback" data-form="back">◀ Back</button><button class="ctxitem" data-form="voldef" title="Remove the volume effect so the notes use their instrument's volume">Instrument volume</button><button class="primary" data-form="vol">Apply</button></div></div>`;
+    const sl = $("cfVol"), lbl = $("cfVolLbl");
+    const preview = () => { lbl.textContent = `${sl.value} / 15`; if (f && ensureAudio() && !M.playing && chHeld[f.ch] === null) { voiceOn(f.ch, f.n.cell.note, instFor(f.ch, f.n.cell.inst), f.ch === 2 ? Math.round(+sl.value / 15 * 3) * 5 : +sl.value); clearTimeout(preview.t); preview.t = setTimeout(() => { if (chHeld[f.ch] === null && !M.playing) voiceOff(f.ch); }, 260); } };
+    sl.addEventListener("input", preview);
+    ctxMenu.querySelectorAll("[data-volset]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); sl.value = b.dataset.volset; preview(); }));
   } else {
     ctxMenu.innerHTML = `<div class="ctxhead">Cascade: move ${items.length} note${items.length > 1 ? "s" : ""} along the timeline</div>
       <div class="ctxform"><label>Move later by (rows; negative = earlier) <input id="cfBy" type="number" min="-256" max="256" value="4"></label>
@@ -2161,6 +2199,8 @@ ctxMenu.addEventListener("click", (e) => {
   if (k === "back") { showCtxMenu(parseFloat(ctxMenu.style.left), parseFloat(ctxMenu.style.top)); return; }
   if (k === "page") { const pg = $("cfPage").value, row = clampInt($("cfRow").value, 0, 63, 0); hideCtxMenu(); copyToPage(pg, row); }
   if (k === "cascade") { const by = clampInt($("cfBy").value, -256, 256, 4), st = $("cfMode").value === "stagger"; hideCtxMenu(); cascadeNotes(by, st); }
+  if (k === "vol") { const v = clampInt($("cfVol").value, 1, 15, 12); hideCtxMenu(); setNotesVolume(v); }
+  if (k === "voldef") { hideCtxMenu(); setNotesVolume(null); }
 });
 ctxMenu.addEventListener("keydown", (e) => {
   if (e.key === "Enter") { const go = ctxMenu.querySelector("button.primary[data-form]"); if (go) { e.preventDefault(); go.click(); } }
@@ -2253,21 +2293,52 @@ let spaceHeld = false, overRoll = false;
 roll.addEventListener("pointerenter", () => { overRoll = true; });
 roll.addEventListener("pointerleave", () => { overRoll = false; });
 const typingIn = (e) => e.target.closest && e.target.closest("input,select,textarea");
+// Space: tap = play / pause (anywhere). Held over the notes and dragged = pan (then it doesn't toggle play).
+let spacePanned = false;
+const typingText = (e) => e.target.closest && e.target.closest("textarea, input:not([type=checkbox]):not([type=range]):not([type=radio]):not([type=button])");
+function hotkeyPlay() {
+  if (curTab === "music") { if (M.recording) transportStop(); else $("mPlay").click(); }
+  else { if (SX.recording) sfxStop(); else $("sPlay").click(); }
+}
 document.addEventListener("keydown", (e) => {
-  if (e.code !== "Space" || typingIn(e)) return;
-  const over = curTab === "music" ? overRoll : overSfx;
-  if (!over && !spaceHeld) return;
+  if (e.code !== "Space" || typingText(e)) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  if (!spaceHeld) { spaceHeld = true; if (curTab === "music" && !drag) roll.style.cursor = "grab"; if (curTab === "sfx" && !sfxDrag) sfxCanvas.style.cursor = "grab"; }
+  if (e.repeat || spaceHeld) return;
+  spaceHeld = true; spacePanned = false;
+  if (curTab === "music" && overRoll && !drag) roll.style.cursor = "grab";
+  if (curTab === "sfx" && overSfx && !sfxDrag) sfxCanvas.style.cursor = "grab";
 }, true);
 document.addEventListener("keyup", (e) => {
   if (e.code !== "Space" || !spaceHeld) return;
   e.preventDefault(); spaceHeld = false;
+  const panned = spacePanned || (drag && drag.mode === "pan") || (typeof sfxDrag !== "undefined" && sfxDrag && sfxDrag.mode === "pan");
   if (drag && drag.mode === "pan") endDrag();
   if (typeof sfxDrag !== "undefined" && sfxDrag && sfxDrag.mode === "pan") sfxEndDrag();
   roll.style.cursor = "crosshair"; if (typeof sfxCanvas !== "undefined") sfxCanvas.style.cursor = "crosshair";
+  if (!panned && !typingText(e)) hotkeyPlay();
 }, true);
-window.addEventListener("blur", () => { spaceHeld = false; });
+// Tap Ctrl (alone) = record on/off. Tap Shift (alone) = back to the start. A tap only counts when no other key,
+// click or wheel happened while it was held, so Ctrl+C, Shift+click, Shift+wheel and the rest work as before.
+const modTap = { key: null, t: 0, used: false };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Control" || e.key === "Shift") { if (!e.repeat) { modTap.key = e.key; modTap.t = performance.now(); modTap.used = false; } return; }
+  modTap.used = true;
+}, true);
+window.addEventListener("pointerdown", () => { modTap.used = true; }, true);
+window.addEventListener("wheel", () => { modTap.used = true; }, { capture: true, passive: true });
+document.addEventListener("keyup", (e) => {
+  if (e.key !== modTap.key) return;
+  const ok = !modTap.used && performance.now() - modTap.t < 500 && !typingText(e);
+  modTap.key = null;
+  if (!ok) return;
+  if (e.key === "Control") {
+    if (curTab === "music") $("mRec").click();
+    else if (SX.recording) sfxStop(); else sfxRecord("total");
+  } else {
+    if (curTab === "music") $("mTstart").click(); else $("sTstart").click();
+  }
+}, true);
+window.addEventListener("blur", () => { spaceHeld = false; modTap.key = null; });
 function panTo(drag, e) {
   const { x, y } = rollPos(e);
   const vis = visRows();
@@ -2506,6 +2577,32 @@ function updateEndChip() {
   chip.querySelector("button").onclick = () => { pushUndo(); M.loopEnd = null; updateEndChip(); drawRoll(); say("End marker removed"); };
 }
 // Trim silence: drop empty patterns at the end, then end the song at the bar after the last note/cut.
+// Trim to loop: keep only the loop region (start..end), so the song starts at the loop start and ends at the loop end.
+$("mTrimLoop").onclick = () => {
+  const r = M.region;
+  if (!r) { say("Set a loop region first: click or drag on the LOOP strip above the notes."); return; }
+  const s0 = r.s, e0 = r.e, len = e0 - s0;
+  if (s0 === 0 && e0 === totalRows()) { say("The loop region already covers the whole song."); return; }
+  pushUndo();
+  M.cells = M.cells.map((a) => {
+    const out = a.slice(s0, e0);
+    // a note that started before the loop start and is still ringing there: start it at the new row 0
+    if (s0 > 0 && !(out[0] && (out[0].note != null || isCut(out[0])))) {
+      for (let p = s0 - 1; p >= 0; p--) {
+        const c = a[p]; if (!c) continue;
+        if (isCut(c)) break;
+        if (c.note != null) { out[0] = out[0] ? { ...c, fx: out[0].fx, fxp: out[0].fxp } : { ...c }; break; }
+      }
+    }
+    return out;
+  });
+  M.patterns = Math.max(1, Math.ceil(len / 64)); $("mPats").value = M.patterns; resizeCells();
+  M.loopEnd = len % 64 ? len - 1 : null;
+  M.region = null; updateRegionUI();
+  M.viewPat = 0; V.x0 = 0; M.curRow = 0; selection.clear();
+  renderPatBtns(true); updateEndChip(); updatePosUI(0); drawRoll();
+  say(`Trimmed to the loop: ${len} rows (${M.patterns} page${M.patterns > 1 ? "s" : ""}). The song now starts at the old loop start and loops at its end. Undo to restore.`);
+};
 $("mTrim").onclick = () => {
   const T = totalRows(); let last = -1;
   for (let ch = 0; ch < 4; ch++) for (let r = 0; r < T; r++) { const c = M.cells[ch][r]; if (c && (c.note != null || (c.fx != null && c.fx !== 13))) last = Math.max(last, r); }
@@ -3483,7 +3580,8 @@ sfxCanvas.addEventListener("pointerenter", () => { overSfx = true; });
 sfxCanvas.addEventListener("pointerleave", () => { overSfx = false; if (!sfxDrag && SV.hover) { SV.hover = null; drawSfx(); } });
 sfxCanvas.addEventListener("pointerdown", (e) => {
   const { x, y } = sfxPos(e);
-  if (e.button === 1 || (e.button === 0 && spaceHeld)) {     // Space+drag (or middle-drag) pans
+  if (e.button === 1 || (e.button === 0 && spaceHeld)) {
+    if (spaceHeld) spacePanned = true;     // Space+drag (or middle-drag) pans
     e.preventDefault();
     sfxDrag = { mode: "pan", px: x, py: y, x00: SV.x0, top0: SV.top };
     sfxCanvas.style.cursor = "grabbing"; sfxCanvas.setPointerCapture(e.pointerId); return;
@@ -3721,6 +3819,7 @@ function showSfxMenu(cx, cy) {
     <div class="ctxsep"></div>
     ${item("Copy to frame…", "form:at", !n, "Copy the selected notes so they start at another frame")}
     ${item("Cascade notes (move along the timeline)…", "form:cascade", !n, "Move the selected notes later or earlier by a number of frames")}
+    ${item("Volume…", "form:vol", !n, "Set how loud the selected notes play")}
     ${item("⇄ Select inverted", "inv", false, "Select everything except what's selected now")}
     <div class="ctxsep"></div>
     ${item("Copy (Ctrl+C)", "clip", !n)}${item("Cut (Ctrl+X)", "cut", !n)}${item("Delete", "del", !n)}`;
@@ -3736,6 +3835,16 @@ function showSfxForm(kind) {
       <div class="ctxform"><label>Start at frame <input id="sfAt" type="number" min="0" max="9999" value="${Math.max(first, SX.end)}"></label>
       <div class="hint">The notes keep their spacing and channels. Frame ${first} is where they start now; ${SX.end} is just after the end of the effect.</div>
       <div class="row"><button class="ctxitem ctxback" data-sform="back">◀ Back</button><button class="primary" data-sform="at">Copy</button></div></div>`;
+  } else if (kind === "vol") {
+    const f = src[0], v0 = f ? sfxNoteVol(f) : 12;
+    sfxMenu.innerHTML = `<div class="ctxhead">Volume of ${nn}</div>
+      <div class="ctxform"><label>Volume <span style="display:flex;gap:8px;align-items:center"><input id="sfVol" type="range" min="1" max="15" value="${v0}" style="flex:1"><b id="sfVolLbl" style="min-width:44px">${v0} / 15</b></span></label>
+      <div class="row" style="gap:4px">${[[4, "25%"], [8, "50%"], [11, "75%"], [15, "100%"]].map(([v, t]) => `<button class="ctxitem" data-svolset="${v}" style="flex:1;text-align:center">${t}</button>`).join("")}</div>
+      <div class="row"><button class="ctxitem ctxback" data-sform="back">◀ Back</button><button class="ctxitem" data-sform="voldef" title="Use the channel sound's own volume">Channel volume</button><button class="primary" data-sform="vol">Apply</button></div></div>`;
+    const sl = $("sfVol"), lbl = $("sfVolLbl");
+    const preview = () => { lbl.textContent = `${sl.value} / 15`; if (f) sfxAudition(f.ch, f.midi, +sl.value); };
+    sl.addEventListener("input", preview);
+    sfxMenu.querySelectorAll("[data-svolset]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); sl.value = b.dataset.svolset; preview(); }));
   } else {
     sfxMenu.innerHTML = `<div class="ctxhead">Cascade: move ${nn} along the timeline</div>
       <div class="ctxform"><label>Move later by (frames; negative = earlier) <input id="sfBy" type="number" min="-999" max="999" value="6"></label>
@@ -3755,6 +3864,12 @@ sfxMenu.addEventListener("click", (e) => {
       const at = clampInt($("sfAt").value, 0, 9999, 0), src = sfxSelected(), first = src.length ? src[0].f0 : 0; hideSfxMenu();
       const r = sfxPlaceNotes((n) => ({ ch: n.ch, f0: at + (n.f0 - first) }), true, "copy");
       if (r) { SV.x0 = Math.max(0, at - 4); $("sFollow").checked = false; drawSfx(); sfxMsg(`Copied ${r.length} note${r.length > 1 ? "s" : ""} to frame ${at}. Ctrl/Cmd+Z undoes.`, true); }
+    }
+    if (k === "vol" || k === "voldef") {
+      const v = k === "vol" ? clampInt($("sfVol").value, 1, 15, 12) : null, src = sfxSelected(); hideSfxMenu();
+      if (!src.length) return;
+      sfxPushUndo(); src.forEach((n) => { if (v == null) delete n.vol; else n.vol = v; }); sfxChanged();
+      sfxMsg(`${v == null ? "Channel volume" : `Volume ${v}/15`} on ${src.length} note${src.length > 1 ? "s" : ""}. Ctrl/Cmd+Z undoes.`, true);
     }
     if (k === "cascade") {
       const by = clampInt($("sfBy").value, -999, 999, 6), st = $("sfMode").value === "stagger"; hideSfxMenu();
@@ -4176,6 +4291,7 @@ const FX_HELP = {
   echo: "Adds a trail of short, quieter copies after each note (drawn in fading blues). Tight puts them right after each other (+1, +2, +3 rows). Drifting spreads them out with gaps (+3, +5, +7). Each copy gets its own lower volume (a Cxx 'set volume' command), so the trail fades out. A channel plays one note at a time, so echoes only use free rows before the channel's next note. The Wave channel only has 4 volume steps, so its echoes fade in big jumps. For a soft, lingering trail, keep Echo sound on 'Soft & round' and Echo tail on 'Fade out & linger'.",
   cascade: "After each note, a softer copy of the note that came BEFORE it plays, so the melody trails behind itself like a gentle reverb. With more than 1 echo, the notes before that follow too, each one quieter (note, previous, the one before that…). Style, Fade, Echo sound and Echo tail work like Echo. The first note has nothing before it, unless you tick 'First note echoes itself'. Echoes only fill free rows before the channel's next note.",
   xecho: "Copies the notes onto another channel, a few rows later and quieter. This is the classic Game Boy reverb (Link's Awakening uses it a lot). Copies only go into empty spots, and the pitch is shifted an octave when copying to or from Wave so it matches. Tip: use a soft instrument on the echo channel.",
+  nextrev: "Each selected note leaves a softer copy of itself on the NEXT note in the line: the copy keeps this note's pitch but is placed after the following note (or under it, on another channel), so the old note hangs in the air like a reverb. On the same channel it plays when the next note ends (if there's a free row). On another channel it can start with the next note so both sound together. Copies only go into empty spots and never cut other notes. Pitch is shifted an octave to or from Wave so it matches.",
   arp: "Flips quickly between the note and two others (every 1/60 s) so one channel sounds like a chord. That's the classic chiptune trick. It fills every row the note is held, up to the end of its pattern. Effects share one slot per row, so rows that already have a different effect are skipped.",
   vib: "Wobbles the pitch while the note is held. A short delay before it starts sounds most natural, like a singer. It fills every row the note is held, up to the end of its pattern. Only pulse and wave notes can use it.",
 };
@@ -4212,6 +4328,13 @@ function renderFxParams() {
     box.append(fxField("fxTarget", "Echo onto", sl([[0, "Duty 1"], [1, "Duty 2"], [2, "Wave"]], 1)));
     box.append(fxField("fxDelay", "Delay (rows)", sl([1, 2, 3, 4, 6, 8].map((v) => [v, v]), 3)));
     box.append(fxField("fxVol", "Echo volume", sl([[0.75, "75%"], [0.5, "50%"], [0.35, "35%"], [0.25, "25%"]], 0.5)));
+  } else if (t === "nextrev") {
+    box.append(fxField("fxTarget", "Reverb onto", sl([["same", "Same channel"], [0, "Duty 1"], [1, "Duty 2"], [2, "Wave"]], 1)));
+    box.append(fxField("fxWhen", "Starts", sl([["after", "When the next note ends"], ["with", "With the next note (other channel)"]], "after")));
+    box.append(fxField("fxDelay", "Extra delay (rows)", sl([0, 1, 2, 3, 4, 6, 8].map((v) => [v, v === 0 ? "none" : v]), 0)));
+    box.append(fxField("fxVol", "Reverb volume", sl([[0.75, "75%"], [0.5, "50%"], [0.35, "35%"], [0.25, "25%"]], 0.5)));
+    box.append(fxField("fxRLen", "Length", sl([[0, "Same as the next note"], [1, "1 row"], [2, "2 rows"], [4, "4 rows"], [8, "8 rows"], [-1, "Until the channel's next note"]], 0)));
+    box.append(fxField("fxTone", "Reverb sound", sl([["soft", "Soft & round (gentle)"], ["same", "Normal instrument"]], "soft")));
   } else if (t === "arp") {
     box.append(fxField("fxChord", "Chord", sl(ARP_CHORDS.map(([n, v]) => [v, n]), 0x47)));
   } else if (t === "vib") {
@@ -4343,6 +4466,36 @@ $("fxApply").onclick = () => {
       const cut = findCut(M.cells[ch], r), next = nextRealNote(M.cells[ch], r);
       const end = (cut !== null ? cut : Math.min(next, T)) + d;
       if (end < T && !b[end]) b[end] = { ...CUT(), tag: "echo" };
+    }
+  } else if (t === "nextrev") {
+    const tv = $("fxTarget").value, when = $("fxWhen").value, d = +$("fxDelay").value, ratio = +$("fxVol").value, rlen = +$("fxRLen").value, soft = $("fxTone").value === "soft";
+    const before = [0, 1, 2, 3].map((ch) => M.cells[ch].slice());   // decide "next note" from the song as it was
+    for (const [ch, r] of notes) {
+      const tgt = tv === "same" ? ch : +tv;
+      if ((ch === 3) !== (tgt === 3)) { skipped++; continue; }       // drums and melody don't mix
+      const arr = before[ch], src = arr[r];
+      const r2 = nextRealNote(arr, r);                               // the next note in the line
+      if (r2 >= T) { skipped++; continue; }
+      const cut2 = findCut(arr, r2), e2 = cut2 !== null ? cut2 : Math.min(nextRealNote(arr, r2), T);
+      const rr = (when === "with" && tgt !== ch ? r2 : e2) + d;
+      const b = M.cells[tgt], ex = b[rr];
+      if (rr >= T || (ex && !isCut(ex))) { skipped++; continue; }    // spot taken (e.g. the note after starts right away)
+      // never cut a note that is still ringing on the target channel
+      const ringing = channelNotes(b).some((q) => q.row < rr && rr < q.end && q.cut !== null && q.cell.tag !== "echo");
+      if (ringing) { skipped++; continue; }
+      let n = src.note;
+      if (ch !== 2 && tgt === 2 && n + 12 <= 71) n += 12;            // wave sounds an octave lower
+      if (ch === 2 && tgt !== 2 && n - 12 >= 0) n -= 12;
+      const si = soft ? softEchoInst(tgt) : -1;
+      const useInst = si >= 0 ? si : tgt === ch || (ch < 2 && tgt < 2) ? src.inst : M.chInst[tgt];
+      b[rr] = { note: n, inst: useInst, fx: 12, fxp: cParam(tgt, instFor(tgt, useInst), Math.max(1, Math.round(noteVolume(ch, src) * ratio))), tag: "echo" };
+      if (ex && ex.tag !== "echo") b[rr].wasCut = true;              // remember the note-off it replaced
+      placed++;
+      if (rlen !== -1) {
+        let nextOn = T; for (let i = rr + 1; i < T; i++) if (b[i] && (b[i].note != null || isCut(b[i]))) { nextOn = i; break; }
+        const ce = rr + (rlen === 0 ? Math.max(1, e2 - r2) : rlen);
+        if (ce < nextOn && ce < T) b[ce] = { ...CUT(), tag: "echo" };
+      }
     }
   } else if (t === "arp" || t === "vib") {
     const fx = t === "arp" ? 0 : 4;
