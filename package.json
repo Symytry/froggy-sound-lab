@@ -1,6 +1,6 @@
 {
   "name": "froggy-sound-lab",
-  "version": "19.3.0",
+  "version": "19.4.0",
   "description": "MIDI keyboard to Game Boy music (.uge) and sound effects (.vgm) for GB Studio",
   "main": "main.js",
   "scripts": {

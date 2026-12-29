@@ -206,7 +206,7 @@ input[type=range]{accent-color:var(--accent)}
         </div>
       </div>
       <div class="rolltools">
-        <div class="seg" id="viewTabs" title="Open one channel as a piano roll to place and edit notes">
+        <div class="seg" id="viewTabs" title="Open one channel as a piano roll to place and edit notes · right-click a channel to delete all its notes">
           <button data-ch="all" class="on">All channels</button><button data-ch="0">Duty 1</button><button data-ch="1">Duty 2</button><button data-ch="2">Wave</button><button data-ch="3">Noise</button>
         </div>
         <div class="row" id="toolBox" style="display:none">
@@ -329,7 +329,7 @@ input[type=range]{accent-color:var(--accent)}
         </div>
       </div>
       <div class="rolltools">
-        <div class="seg" id="sViewTabs" title="Open one channel as a piano roll to place and edit notes">
+        <div class="seg" id="sViewTabs" title="Open one channel as a piano roll to place and edit notes · right-click a channel to delete all its notes">
           <button data-lane="all" class="on">All channels</button><button data-lane="0">Pulse 1</button><button data-lane="1">Pulse 2</button><button data-lane="3">Noise</button>
         </div>
         <div class="row" id="sToolBox" style="display:none">
@@ -2111,7 +2111,45 @@ ctxMenu.addEventListener("click", (e) => {
   else if (fn === "clip") copySelection(false);
   else if (fn === "cut") copySelection(true);
   else if (fn === "del") deleteSelected();
+  else if (fn === "chdel") clearChannelNotes(arg === "all" ? "all" : +arg, false);
+  else if (fn === "chdelpage") clearChannelNotes(arg === "all" ? "all" : +arg, true);
 });
+/** Delete every note on a channel ("all" = every channel), in the whole song or just the page in view. Undo restores. */
+function clearChannelNotes(which, pageOnly) {
+  const chans = which === "all" ? [0, 1, 2, 3] : [which], p0 = M.viewPat * 64, p1 = p0 + 64;
+  let n = 0;
+  const counts = chans.map((ch) => channelNotes(M.cells[ch]).filter((q) => !pageOnly || (q.row >= p0 && q.row < p1)).length);
+  n = counts.reduce((a, b) => a + b, 0);
+  const label = which === "all" ? "all channels" : CH_NAMES[which], where = pageOnly ? ` on page ${M.viewPat + 1}` : "";
+  if (!n) { rollMsg(`${label} has no notes${where} to delete.`); return; }
+  pushUndo();
+  for (const ch of chans) {
+    if (pageOnly) {
+      const a = M.cells[ch], keep = channelNotes(a).filter((q) => q.row < p0 || q.row >= p1);
+      M.cells[ch] = rebuildChannel(a, keep);
+      for (let r = p0; r < p1; r++) { const c = M.cells[ch][r]; if (c && c.note == null && !isCut(c)) M.cells[ch][r] = null; } // leftover effect rows
+    } else M.cells[ch] = new Array(totalRows()).fill(null);
+  }
+  selection = new Set([...selection].filter((k) => !chans.includes(parseKey(k)[0])));
+  drawRoll();
+  rollMsg(`Deleted ${n} note${n > 1 ? "s" : ""} from ${label}${where}. Ctrl/Cmd+Z undoes.`);
+}
+function showChannelMenu(which, cx, cy) {
+  const label = which === "all" ? "all channels" : CH_NAMES[which];
+  const cnt = (pageOnly) => (which === "all" ? [0, 1, 2, 3] : [which]).reduce((t, ch) => t + channelNotes(M.cells[ch]).filter((q) => !pageOnly || Math.floor(q.row / 64) === M.viewPat).length, 0);
+  const all = cnt(false), pg = cnt(true);
+  const dot = which === "all" ? "" : `<span class="ctxdot" style="background:${CH_COLORS[which]}"></span>`;
+  ctxMenu.innerHTML = `<div class="ctxhead">${dot}${which === "all" ? "All channels" : CH_NAMES[which]}</div>
+    <button class="ctxitem" data-fn="chdel:${which}" ${all ? "" : "disabled"} title="Delete every note on ${label} in the whole song (Ctrl+Z undoes)">🗑 Delete all (${all} note${all === 1 ? "" : "s"})</button>
+    <button class="ctxitem" data-fn="chdelpage:${which}" ${pg ? "" : "disabled"} title="Delete only the notes that start on the page in view">🗑 Delete all on page ${M.viewPat + 1} (${pg})</button>`;
+  ctxMenu.classList.remove("hidden");
+  const r = ctxMenu.getBoundingClientRect();
+  ctxMenu.style.left = Math.min(cx, window.innerWidth - r.width - 8) + "px";
+  ctxMenu.style.top = Math.min(cy, window.innerHeight - r.height - 8) + "px";
+}
+document.querySelectorAll("#viewTabs button").forEach((b) => b.addEventListener("contextmenu", (e) => {
+  e.preventDefault(); showChannelMenu(b.dataset.ch === "all" ? "all" : +b.dataset.ch, e.clientX, e.clientY);
+}));
 // ---- Copy to page / Cascade (shift later) — used by the right-click menu
 function selectedNoteItems() {
   const out = [];
@@ -4014,7 +4052,25 @@ sfxMenu.addEventListener("click", (e) => {
   else if (fn === "clip") sfxCopy(false);
   else if (fn === "cut") sfxCopy(true);
   else if (fn === "del") sfxDeleteSelected();
+  else if (fn === "lanedel") {
+    const lanes = arg === "all" ? SFX_LANES : [+arg], n = SX.notes.filter((q) => lanes.includes(q.ch)).length;
+    if (!n) return;
+    sfxPushUndo(); SX.notes = SX.notes.filter((q) => !lanes.includes(q.ch));
+    [...sfxSel].forEach((id) => { if (!SX.notes.some((q) => q.id === id)) sfxSel.delete(id); });
+    sfxChanged(); sfxMsg(`Deleted ${n} note${n > 1 ? "s" : ""} from ${arg === "all" ? "all channels" : SFX_LANE_NAMES[+arg]}. Ctrl/Cmd+Z undoes.`, true);
+  }
 });
+document.querySelectorAll("#sViewTabs button").forEach((b) => b.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  const which = b.dataset.lane, lanes = which === "all" ? SFX_LANES : [+which], n = SX.notes.filter((q) => lanes.includes(q.ch)).length;
+  const name = which === "all" ? "All channels" : SFX_LANE_NAMES[+which];
+  sfxMenu.innerHTML = `<div class="ctxhead">${which === "all" ? "" : `<span class="ctxdot" style="background:${SFX_LANE_COLORS[+which]}"></span>`}${name}</div>
+    <button class="ctxitem" data-sfn="lanedel:${which}" ${n ? "" : "disabled"} title="Delete every note on ${name} (Ctrl+Z undoes)">🗑 Delete all (${n} note${n === 1 ? "" : "s"})</button>`;
+  sfxMenu.classList.remove("hidden");
+  const r = sfxMenu.getBoundingClientRect();
+  sfxMenu.style.left = Math.min(e.clientX, window.innerWidth - r.width - 8) + "px";
+  sfxMenu.style.top = Math.min(e.clientY, window.innerHeight - r.height - 8) + "px";
+}));
 sfxMenu.addEventListener("keydown", (e) => { if (e.key === "Enter") { const go = sfxMenu.querySelector("button.primary[data-sform]"); if (go) { e.preventDefault(); go.click(); } } });
 sfxCanvas.addEventListener("contextmenu", (e) => {
   e.preventDefault();
