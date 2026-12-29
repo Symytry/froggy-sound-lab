@@ -140,8 +140,10 @@ input[type=range]{accent-color:var(--accent)}
         <button id="fSave" title="Save a project file with the lab's editing extras (echo/cascade tags, loop region, channel instruments). GB Studio can't read this one — use .uge for the game.">Save project (.json)</button>
         <input id="fFile" type="file" accept=".json,.uge" class="hidden">
         <span id="fLinked" class="pill hidden"></span>
+        <button id="fCheck" title="Check the song for things that can go wrong in GB Studio (size, looping, bar length)">🩺 Check song</button>
         <span class="hint" id="fStatus"></span>
       </div>
+      <div id="songWarn" class="sub hidden" style="margin:0 0 10px;border-color:#e0b44c"></div>
       <div class="row">
         <label>Song name <input id="mName" type="text" value="Froggy Theme"></label>
         <label>Speed (ticks/row) <input id="mSpeed" type="number" min="1" max="20" value="7"></label>
@@ -2690,11 +2692,11 @@ async function saveUGE(asNew) {
       const r = await window.froggyDesktop.saveUge({ bytes, suggestedName: name, path: ugeHandle && ugeHandle.path && !asNew ? ugeHandle.path : null });
       if (r.canceled) return;
       ugeHandle = { name: r.name, path: r.path }; updateLinked();
-      fStatus(`Saved ${r.name} at ${new Date().toLocaleTimeString()} ✓`);
+      fStatus(`Saved ${r.name} at ${new Date().toLocaleTimeString()} ✓`); showSongWarnings(true);
     } catch (err) { fStatus("Couldn't save the .uge: " + err.message); }
     return;
   }
-  if (!canPickFiles) { download(bytes, name); fStatus(`Downloaded ${name} — move it into your GB Studio project's assets/music folder.`); return; }
+  if (!canPickFiles) { download(bytes, name); fStatus(`Downloaded ${name} — move it into your GB Studio project's assets/music folder.`); showSongWarnings(true); return; }
   try {
     if (!ugeHandle || asNew) {
       ugeHandle = await window.showSaveFilePicker({ id: "froggy-uge", suggestedName: name,
@@ -2702,13 +2704,95 @@ async function saveUGE(asNew) {
     }
     const w = await ugeHandle.createWritable(); await w.write(bytes); await w.close();
     updateLinked();
-    fStatus(`Saved ${ugeHandle.name} at ${new Date().toLocaleTimeString()} ✓`);
+    fStatus(`Saved ${ugeHandle.name} at ${new Date().toLocaleTimeString()} ✓`); showSongWarnings(true);
   } catch (err) {
     if (err && err.name === "AbortError") return;            // user cancelled the dialog
     ugeHandle = null; updateLinked();
     download(bytes, name); fStatus(`Couldn't write the file directly (${err.message}); downloaded ${name} instead.`);
   }
 }
+// ---- Song checks: shown after every .uge save (they never block it) and from 🩺 Check song
+// 1) size: GB Studio fits a song into one 16 KB ROM bank   2) notes still ringing when the song loops back
+// 3) song length not a whole number of bars (16 rows = 4 beats)
+const BAR_ROWS = 16, BANK_BYTES = 16384;
+const songEndRow = () => (M.loopEnd != null ? M.loopEnd : totalRows() - 1);
+function estimateSongBytes() {
+  // hUGEDriver stores each 64-row pattern as 3 bytes per row; identical patterns are stored once
+  const end = songEndRow(), P = Math.floor(end / 64) + 1, uniq = new Set();
+  for (let ch = 0; ch < 4; ch++) for (let p = 0; p < P; p++) {
+    uniq.add(M.cells[ch].slice(p * 64, p * 64 + 64).map((c) => (c ? [c.note, c.inst, c.fx, c.fxp].join(",") : "")).join(";"));
+  }
+  const bytes = uniq.size * 64 * 3 + P * 4 * 2 + 16 * 16 + 45 * 5 + 160;   // patterns + order lists + waves + instruments + header
+  return { bytes, unique: uniq.size, patterns: P };
+}
+function songChecks() {
+  const out = [], end = songEndRow(), L = end + 1;
+  // 1) size
+  const est = estimateSongBytes(), pct = Math.round((est.bytes / BANK_BYTES) * 100);
+  if (pct >= 85) out.push({
+    title: pct >= 100 ? `The song is probably too big for GB Studio (about ${pct}% of the 16 KB limit)` : `The song is getting close to GB Studio's size limit (about ${pct}% of 16 KB)`,
+    text: `It has ${est.unique} different patterns. GB Studio has to fit each song into one 16 KB block, and a song over the limit won't build ("song too large"). Suggested fixes: make repeated sections exact copies (⎘ Clone a page instead of recording it again, since identical pages are stored only once), remove unused pages with ✂ Trim silence, or shorten the song. This is an estimate.`,
+  });
+  // 2) notes still ringing when the song loops back to row 0
+  const ringing = [];
+  for (let ch = 0; ch < 4; ch++) {
+    const notes = channelNotes(M.cells[ch]).filter((n) => n.row <= end); if (!notes.length) continue;
+    const last = notes[notes.length - 1], row0 = M.cells[ch][0];
+    const ringsAtEnd = last.cut === null || last.cut > end;
+    const startsClean = row0 && (row0.note != null || isCut(row0));
+    if (ringsAtEnd && !startsClean) ringing.push(ch);
+  }
+  if (ringing.length) {
+    const names = ringing.map((c) => CH_NAMES[c]).join(", ");
+    out.push({
+      title: `${names}: a note is still playing when the song loops`,
+      text: `At the end of the song, ${ringing.length > 1 ? "these channels are" : "this channel is"} still sounding a note, and nothing starts on row 0, so the old note keeps playing over the start of the loop. Suggested fixes: put a note on row 0 of ${ringing.length > 1 ? "each of these channels" : "this channel"}, end the last note before the song ends (drag its right edge), or use the button to add a note-off on row 0.`,
+      fixLabel: "Add a note-off on row 0",
+      fix: () => {
+        let n = 0;
+        for (const ch of ringing) {
+          const a = M.cells[ch];
+          if (!a[0]) { a[0] = CUT(); n++; }
+          else if (!a[end]) { a[end] = CUT(); n++; }   // row 0 holds another effect: stop the note on the last row instead
+        }
+        return n ? `Added ${n} note-off${n > 1 ? "s" : ""}.` : "Couldn't add a note-off there (both rows are in use). Add a note on row 0 instead.";
+      },
+    });
+  }
+  // 3) whole bars
+  if (L % BAR_ROWS) {
+    const up = Math.ceil(L / BAR_ROWS) * BAR_ROWS, down = Math.floor(L / BAR_ROWS) * BAR_ROWS;
+    out.push({
+      title: `The song is ${L} rows long, which isn't a whole number of bars`,
+      text: `A bar is ${BAR_ROWS} rows (4 beats), so the loop restarts ${L % BAR_ROWS} row${L % BAR_ROWS > 1 ? "s" : ""} into a bar, and the beat can stumble when it loops. Suggested fixes: extend the song to ${up} rows${down >= BAR_ROWS ? ` or shorten it to ${down}` : ""} (move the END ↺ marker, or use ✂ Trim to loop with a loop region that's whole bars), or use the button.`,
+      fixLabel: `Extend to ${up} rows (end of the bar)`,
+      fix: () => { const ne = up - 1; M.loopEnd = ne === totalRows() - 1 ? null : ne; updateEndChip(); return `The song now ends at row ${up} and loops on the bar.`; },
+    });
+  }
+  return out;
+}
+function showSongWarnings(afterSave, fromButton) {
+  const list = songChecks(), box = $("songWarn");
+  if (!list.length) {
+    if (fromButton) { box.innerHTML = `<b style="color:#b9d98a">✓ No problems found.</b> <span class="hint">The song fits, loops cleanly and is a whole number of bars.</span>`; box.style.borderColor = "#6f8f3a"; box.classList.remove("hidden"); clearTimeout(showSongWarnings.t); showSongWarnings.t = setTimeout(() => box.classList.add("hidden"), 5000); }
+    else box.classList.add("hidden");
+    return;
+  }
+  clearTimeout(showSongWarnings.t);
+  box.style.borderColor = "#e0b44c";
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b style="color:#e0b44c">⚠ ${afterSave ? "Saved, but " : ""}${list.length} thing${list.length > 1 ? "s" : ""} may cause trouble in GB Studio</b><button id="songWarnClose" title="Hide these warnings">✕</button></div>`
+    + list.map((w, i) => `<div style="margin-top:10px"><div><b>${w.title}</b></div><div class="hint" style="margin:4px 0 6px">${w.text}</div>${w.fix ? `<button data-songfix="${i}">🔧 ${w.fixLabel}</button>` : ""}</div>`).join("");
+  box.classList.remove("hidden");
+  $("songWarnClose").onclick = () => box.classList.add("hidden");
+  box.querySelectorAll("[data-songfix]").forEach((b) => (b.onclick = () => {
+    pushUndo();
+    const msg = list[+b.dataset.songfix].fix();
+    renderPatBtns(); updatePosUI(M.curRow); drawRoll();
+    showSongWarnings(false, true);
+    fStatus(`${msg} Press Ctrl+S to save the fixed song (Ctrl+Z undoes).`);
+  }));
+}
+$("fCheck").onclick = () => showSongWarnings(false, true);
 $("mExport").onclick = () => saveUGE(false);
 $("fSaveUge").onclick = () => saveUGE(false);
 $("fSaveUgeAs").onclick = () => saveUGE(true);
