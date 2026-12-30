@@ -48,8 +48,8 @@ app.whenReady().then(() => {
   const act = (label, what) => ({ label, click: () => { if (win && !win.isDestroyed()) win.webContents.send("menu", what); } });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === "darwin" ? [{ role: "appMenu" }] : []),
-    { label: "File", submenu: [act("Open song…", "openSong"), act("Save .uge", "saveUge"), act("Save .uge as…", "saveUgeAs"), act("Save project (.json)", "saveProject"), act("Check song", "checkSong"), { type: "separator" }, { role: process.platform === "darwin" ? "close" : "quit" }] },
-    { label: "Edit", submenu: [act("Undo", "undo"), { type: "separator" }, act("Cut", "cut"), act("Copy", "copy"), act("Paste", "paste"), act("Delete", "delete"), act("Select all", "selectAll"), { type: "separator" }, act("Hotkeys…", "hotkeys")] },
+    { label: "File", submenu: [act("New song", "newSong"), act("Open song…", "openSong"), { type: "separator" }, act("Save", "saveUge"), act("Save as…", "saveUgeAs"), act("Save project", "saveProject"), { type: "separator" }, { role: process.platform === "darwin" ? "close" : "quit" }] },
+    { label: "Edit", submenu: [act("Undo", "undo"), { type: "separator" }, act("Cut", "cut"), act("Copy", "copy"), act("Paste", "paste"), act("Delete", "delete"), act("Select all", "selectAll"), { type: "separator" }, act("Check song", "checkSong"), { type: "separator" }, act("Hotkeys…", "hotkeys")] },
     { label: "View", submenu: [act("Zoom in", "zoomIn"), act("Zoom out", "zoomOut"), act("Reset zoom (one page)", "zoomReset"), act("All pages", "zoomAll"), { type: "separator" }, act("Switch Music / Sound FX", "switchTab"), { type: "separator" }, { role: "reload" }, { role: "toggleDevTools" }, { type: "separator" }, { role: "togglefullscreen" }] },
     { label: "Help", submenu: [act("About & Manual", "about"), act("Hotkeys…", "hotkeys"), { type: "separator" }, { label: "Releases on GitHub", click: () => shell.openExternal(RELEASES_URL) }] },
   ]));

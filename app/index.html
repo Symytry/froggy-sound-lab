@@ -105,6 +105,7 @@ input[type=range]{accent-color:var(--accent)}
 #mEndChip button{padding:0 6px;font-size:11px}
 #fxBtn.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:600px){ header{flex-direction:column;align-items:flex-start} }
+body.desktop .webonly{display:none!important}
 .modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
 .modal.hidden{display:none}
 .modalbox{background:#141a10;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.6);width:min(1100px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column}
@@ -158,14 +159,14 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
   <section id="musicSec">
     <div class="card">
       <div class="row" style="margin-bottom:10px">
-        <button id="fNew">📄 New song</button>
-        <button id="fOpen" title="Open a song saved from here (.json) or any hUGETracker / GB Studio .uge">📂 Open song…</button>
-        <button id="fSaveUge" class="primary" title="Save the song as a hUGETracker .uge that GB Studio reads (Ctrl+S). Save it into your project's assets/music folder.">💾 Save .uge</button>
-        <button id="fSaveUgeAs" title="Save a copy as a new .uge file (Ctrl+Shift+S)">Save .uge as…</button>
-        <button id="fSave" title="Save a project file with the lab's editing extras (echo/cascade tags, loop region, channel instruments). GB Studio can't read this one — use .uge for the game.">Save project (.json)</button>
+        <button id="fNew" class="webonly">📄 New song</button>
+        <button id="fOpen" title="Open a song saved from here (.json) or any hUGETracker / GB Studio .uge" class="webonly">📂 Open song…</button>
+        <button id="fSaveUge" class="webonly primary" title="Save the song as a hUGETracker .uge that GB Studio reads (Ctrl+S). Save it into your project's assets/music folder.">💾 Save .uge</button>
+        <button id="fSaveUgeAs" title="Save a copy as a new .uge file (Ctrl+Shift+S)" class="webonly">Save .uge as…</button>
+        <button id="fSave" title="Save a project file with the lab's editing extras (echo/cascade tags, loop region, channel instruments). GB Studio can't read this one — use .uge for the game." class="webonly">Save project (.json)</button>
         <input id="fFile" type="file" accept=".json,.uge" class="hidden">
         <span id="fLinked" class="pill hidden"></span>
-        <button id="fCheck" title="Check the song for things that can go wrong in GB Studio (size, looping, bar length)">🩺 Check song</button>
+        <button id="fCheck" title="Check the song for things that can go wrong in GB Studio (size, looping, bar length)" class="webonly">🩺 Check song</button>
         <span class="hint" id="fStatus"></span>
       </div>
       <div id="songWarn" class="sub hidden" style="margin:0 0 10px;border-color:#e0b44c"></div>
@@ -193,20 +194,13 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <label class="inline"><input id="mVel" type="checkbox"> Velocity → volume (Cxx effect)</label>
       </div>
       <div class="row" style="margin-top:10px">
-        <button id="mRec" class="rec" title="Record (tap Ctrl)">● Record</button>
-        <button id="mStop">■ Stop</button>
-        <div class="transport"><button id="mTstart" title="Move to start (tap Shift)" aria-label="Move to start"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="2.4" height="12"/><path d="M13 6v12L6 12z M20 6v12l-7-6z"/></svg></button><button id="mTpgB" title="Back 1 page" aria-label="Back 1 page"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 6v12L4 12z M20 6v12l-8-6z"/></svg></button><button id="mTb4" title="Back 4 rows" aria-label="Back 4 rows"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M13 6v12L5 12z"/><text x="15" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text></svg></button><button id="mTb1" title="Back 1 row" aria-label="Back 1 row"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="5" y="6" width="2.4" height="12"/><path d="M19 6v12L9 12z"/></svg></button><button id="mPlay" class="primary tplay" title="Play / pause (Space)" aria-label="Play / pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 5v14l12-7z"/></svg></button><button id="mTf1" title="Forward 1 row" aria-label="Forward 1 row"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 6v12l10-6z"/><rect x="16.6" y="6" width="2.4" height="12"/></svg></button><button id="mTf4" title="Forward 4 rows" aria-label="Forward 4 rows"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><text x="2" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text><path d="M11 6v12l8-6z"/></svg></button><button id="mTpgF" title="Forward 1 page" aria-label="Forward 1 page"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l8-6z M12 6v12l8-6z"/></svg></button><button id="mTend" title="Move to end" aria-label="Move to end"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l7-6z M11 6v12l7-6z"/><rect x="18.6" y="6" width="2.4" height="12"/></svg></button></div>
-        <button id="mLoop" class="loopbtn on" aria-pressed="true" title="Loop playback: ON (click to turn off)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/></svg><span>Loop</span></button>
-        <span class="status" id="mPos">Pattern 1 · Row 00</span>
-        <span class="livenote" id="mLive" aria-live="polite"></span>
-        <span id="mEndChip" class="pill hidden"></span>
         <span style="flex:1"></span>
         <button id="mUndo" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
         <select id="mClearSel"><option value="all">All channels</option><option value="0">Duty 1</option><option value="1">Duty 2</option><option value="2">Wave</option><option value="3">Noise</option></select>
         <button id="mClear">Clear</button>
         <button id="mTrim" title="Remove empty patterns at the end and end the song at the bar after your last note">✂ Trim silence</button>
         <button id="mTrimLoop" title="Cut the song down to the loop region: it starts at the loop start and ends at the loop end" disabled>✂ Trim to loop</button>
-        <button id="mExport" class="primary" title="Save the song as a .uge for GB Studio (Ctrl+S)">💾 Save .uge</button>
+        <button id="mExport" class="webonly primary" title="Save the song as a .uge for GB Studio (Ctrl+S)">💾 Save .uge</button>
       </div>
     </div>
 
@@ -247,7 +241,14 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         </div>
       </div>
       <div class="row" style="margin-top:8px;gap:10px">
-        <span class="hint" id="loopInfo">Loop region: whole song</span>
+        <button id="mRec" class="rec" title="Record (tap Ctrl)">● Record</button>
+        <button id="mStop">■ Stop</button>
+        <div class="transport"><button id="mTstart" title="Move to start (tap Shift)" aria-label="Move to start"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="2.4" height="12"/><path d="M13 6v12L6 12z M20 6v12l-7-6z"/></svg></button><button id="mTpgB" title="Back 1 page" aria-label="Back 1 page"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 6v12L4 12z M20 6v12l-8-6z"/></svg></button><button id="mTb4" title="Back 4 rows" aria-label="Back 4 rows"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M13 6v12L5 12z"/><text x="15" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text></svg></button><button id="mTb1" title="Back 1 row" aria-label="Back 1 row"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="5" y="6" width="2.4" height="12"/><path d="M19 6v12L9 12z"/></svg></button><button id="mPlay" class="primary tplay" title="Play / pause (Space)" aria-label="Play / pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 5v14l12-7z"/></svg></button><button id="mTf1" title="Forward 1 row" aria-label="Forward 1 row"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 6v12l10-6z"/><rect x="16.6" y="6" width="2.4" height="12"/></svg></button><button id="mTf4" title="Forward 4 rows" aria-label="Forward 4 rows"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><text x="2" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text><path d="M11 6v12l8-6z"/></svg></button><button id="mTpgF" title="Forward 1 page" aria-label="Forward 1 page"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l8-6z M12 6v12l8-6z"/></svg></button><button id="mTend" title="Move to end" aria-label="Move to end"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l7-6z M11 6v12l7-6z"/><rect x="18.6" y="6" width="2.4" height="12"/></svg></button></div>
+        <button id="mLoop" class="loopbtn on" aria-pressed="true" title="Loop playback: ON (click to turn off)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/></svg><span>Loop</span></button>
+        <span class="status" id="mPos">Pattern 1 · Row 00</span>
+        <span class="livenote" id="mLive" aria-live="polite"></span>
+        <span id="mEndChip" class="pill hidden"></span>
+        <span style="flex:1"></span>
         <button id="loopAuto" title="Set the loop region to fit your notes: from the first note to the end of the last one">⤢ Auto detect loop region</button>
         <button id="loopReset" title="Remove the loop start/end markers" disabled>✕ Reset loop region</button>
       </div>
@@ -271,8 +272,8 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
             </select>
           </label>
           <div id="fxParams" class="row" style="align-items:flex-end"></div>
+          <button id="fxHelpBtn" title="What does this effect do? (opens the manual)">?</button>
         </div>
-        <div class="hint" id="fxHelp" style="margin-top:8px"></div>
         <div class="row" style="margin-top:10px">
           <button id="fxApply" class="primary">Apply to selected notes</button>
           <button id="fxRemove" title="Remove arpeggio, vibrato and same-channel echoes from the selected notes">Remove effects from selection</button>
@@ -284,7 +285,6 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <input id="mScrub" type="range" min="0" max="255" value="0" step="1" style="flex:1;min-width:0" aria-label="Song position">
         <span class="status" id="mScrubLbl" style="white-space:nowrap">P1 · 00</span>
       </div>
-      <div class="hint" style="margin-top:6px">Help ▸ <b>About &amp; Manual</b> (F1) explains everything here; Edit ▸ <b>Hotkeys</b> lists and changes the keys.</div>
     </div>
 
     <div class="card">
@@ -293,7 +293,6 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <button id="instResetAll" title="Put every instrument and waveform back to the built-in defaults">↺ Reset all instruments to defaults</button>
       </div>
       <div class="grid4" id="instCards"></div>
-      <div class="hint" style="margin-top:6px">Duty 1 and Duty 2 share one duty instrument list (up to 15), like hUGETracker. Changes apply to every note using that instrument.</div>
     </div>
   </section>
 
@@ -301,9 +300,9 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
   <section id="sfxSec" class="hidden">
     <div class="card">
       <div class="row" style="margin-bottom:10px">
-        <button id="sfNew">📄 New effect</button>
-        <button id="sfOpen" title="Open a sound effect saved from here (.json)">📂 Open effect…</button>
-        <button id="sfSave">💾 Save effect (.json)</button>
+        <button id="sfNew" class="webonly">📄 New effect</button>
+        <button id="sfOpen" title="Open a sound effect saved from here (.json)" class="webonly">📂 Open effect…</button>
+        <button id="sfSave" class="webonly">💾 Save effect (.json)</button>
         <input id="sfFile" type="file" accept=".json" class="hidden">
         <span class="hint" id="sfStatus"></span>
       </div>
@@ -324,26 +323,19 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
       </div>
       <div class="hint" id="sPresetTip" style="margin-top:6px"></div>
       <div class="row" style="margin-top:10px">
-        <button id="sRec" class="rec" title="Record total: the clock runs, so your notes land where you play them in time (pauses and all). Records on top of what is there.">● Record total</button>
-        <button id="sRecX" class="rec" title="Record exact: no clock. Each note you play goes straight after the previous one, so only the notes are kept, with no gaps.">● Record exact</button>
-        <button id="sStop">■ Stop</button>
-        <div class="transport"><button id="sTstart" title="Move to start (tap Shift)" aria-label="Move to start"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="2.4" height="12"/><path d="M13 6v12L6 12z M20 6v12l-7-6z"/></svg></button><button id="sTpgB" title="Back 1 second (60 frames)" aria-label="Back 1 second (60 frames)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 6v12L4 12z M20 6v12l-8-6z"/></svg></button><button id="sTb4" title="Back 4 frames" aria-label="Back 4 frames"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M13 6v12L5 12z"/><text x="15" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text></svg></button><button id="sTb1" title="Back 1 frame" aria-label="Back 1 frame"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="5" y="6" width="2.4" height="12"/><path d="M19 6v12L9 12z"/></svg></button><button id="sPlay" class="primary tplay" title="Play / pause (Space)" aria-label="Play / pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 5v14l12-7z"/></svg></button><button id="sTf1" title="Forward 1 frame" aria-label="Forward 1 frame"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 6v12l10-6z"/><rect x="16.6" y="6" width="2.4" height="12"/></svg></button><button id="sTf4" title="Forward 4 frames" aria-label="Forward 4 frames"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><text x="2" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text><path d="M11 6v12l8-6z"/></svg></button><button id="sTpgF" title="Forward 1 second (60 frames)" aria-label="Forward 1 second (60 frames)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l8-6z M12 6v12l8-6z"/></svg></button><button id="sTend" title="Move to end" aria-label="Move to end"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l7-6z M11 6v12l7-6z"/><rect x="18.6" y="6" width="2.4" height="12"/></svg></button></div>
-        <button id="sLoop" class="loopbtn on" aria-pressed="true" title="Loop playback: ON (click to turn off)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/></svg><span>Loop</span></button>
-        <span class="status" id="sInfo">No take yet</span>
-        <span class="livenote" id="sLive" aria-live="polite"></span>
         <span style="flex:1"></span>
         <button id="sUndo" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
         <select id="sClearSel"><option value="all">All channels</option><option value="0">Pulse 1</option><option value="1">Pulse 2</option><option value="3">Noise</option></select>
         <button id="sClear">Clear</button>
         <button id="sTrim" title="Remove silence before the first sound and after the sound has faded out">✂ Trim silence</button>
         <button id="sTrimElse" title="Keep only the selection (the stretch on the SELECT strip, or the selected notes) and cut everything else away">✂ Trim else</button>
-        <button id="sExport" class="primary">⬇ Download .vgm</button>
+        <button id="sExport" class="webonly primary">⬇ Download .vgm</button>
       </div>
     </div>
 
     <div class="card">
       <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Effect view <span class="hint" style="font-weight:400">(1 column = 1 Game Boy frame, 1/60 s)</span></h2>
+        <h2 style="margin:0">Effect view</h2>
         <div class="row">
           <button id="sfxFxBtn" title="Add echo, chords and vibrato to the selected notes">✨ Effects</button>
           <label class="inline"><input id="sFollow" type="checkbox" checked> Follow playhead</label>
@@ -366,7 +358,15 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         </div>
       </div>
       <div class="row" style="margin-top:8px;gap:10px">
-        <span class="hint" id="sRangeInfo">Selection: none. Drag on the SELECT strip above the notes to choose a stretch of time.</span>
+        <button id="sRec" class="rec" title="Record total: the clock runs, so your notes land where you play them in time (pauses and all). Records on top of what is there.">● Record total</button>
+        <button id="sRecX" class="rec" title="Record exact: no clock. Each note you play goes straight after the previous one, so only the notes are kept, with no gaps.">● Record exact</button>
+        <button id="sStop">■ Stop</button>
+        <div class="transport"><button id="sTstart" title="Move to start (tap Shift)" aria-label="Move to start"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="2.4" height="12"/><path d="M13 6v12L6 12z M20 6v12l-7-6z"/></svg></button><button id="sTpgB" title="Back 1 second (60 frames)" aria-label="Back 1 second (60 frames)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 6v12L4 12z M20 6v12l-8-6z"/></svg></button><button id="sTb4" title="Back 4 frames" aria-label="Back 4 frames"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M13 6v12L5 12z"/><text x="15" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text></svg></button><button id="sTb1" title="Back 1 frame" aria-label="Back 1 frame"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><rect x="5" y="6" width="2.4" height="12"/><path d="M19 6v12L9 12z"/></svg></button><button id="sPlay" class="primary tplay" title="Play / pause (Space)" aria-label="Play / pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 5v14l12-7z"/></svg></button><button id="sTf1" title="Forward 1 frame" aria-label="Forward 1 frame"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M5 6v12l10-6z"/><rect x="16.6" y="6" width="2.4" height="12"/></svg></button><button id="sTf4" title="Forward 4 frames" aria-label="Forward 4 frames"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><text x="2" y="17.5" font-size="10" font-weight="700" font-family="system-ui">4</text><path d="M11 6v12l8-6z"/></svg></button><button id="sTpgF" title="Forward 1 second (60 frames)" aria-label="Forward 1 second (60 frames)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l8-6z M12 6v12l8-6z"/></svg></button><button id="sTend" title="Move to end" aria-label="Move to end"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M4 6v12l7-6z M11 6v12l7-6z"/><rect x="18.6" y="6" width="2.4" height="12"/></svg></button></div>
+        <button id="sLoop" class="loopbtn on" aria-pressed="true" title="Loop playback: ON (click to turn off)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/></svg><span>Loop</span></button>
+        <span class="status" id="sInfo">No take yet</span>
+        <span class="livenote" id="sLive" aria-live="polite"></span>
+        <span style="flex:1"></span>
+        <span class="hint" id="sRangeInfo"></span>
         <button id="sInvert" title="Select everything except the current selection">⇄ Select inverted</button>
         <button id="sRangeClear" title="Remove the time selection" disabled>✕ Clear selection</button>
       </div>
@@ -385,8 +385,8 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
             </select>
           </label>
           <div id="sfxFxParams" class="row" style="align-items:flex-end"></div>
+          <button id="sfxFxHelpBtn" title="What does this effect do? (opens the manual)">?</button>
         </div>
-        <div class="hint" id="sfxFxHelp" style="margin-top:8px"></div>
         <div class="row" style="margin-top:10px">
           <button id="sfxFxApply" class="primary">Apply to selected notes</button>
           <button id="sfxFxRemove">Remove effects from selection</button>
@@ -398,7 +398,6 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <input id="sScrub" type="range" min="0" max="60" value="0" step="1" style="flex:1;min-width:0" aria-label="Effect position">
         <span class="status" id="sScrubLbl" style="white-space:nowrap">0 f · 0.00 s</span>
       </div>
-      <div class="hint" style="margin-top:6px">Help ▸ <b>About &amp; Manual</b> (F1) ▸ Sound FX explains recording, editing and trimming effects.</div>
     </div>
 
     <div class="card">
@@ -1987,7 +1986,7 @@ function setRegion(s, e, msg) {
 }
 function updateRegionUI() {
   const r = M.region;
-  $("loopInfo").textContent = r ? `Loop region: ${fmtRow(r.s)} → ${fmtRow(r.e - 1)} (${r.e - r.s} rows)` : "Loop region: whole song (click the ruler to set an end point)";
+  if ($("loopInfo")) $("loopInfo").textContent = r ? `Loop region: ${fmtRow(r.s)} → ${fmtRow(r.e - 1)} (${r.e - r.s} rows)` : "Loop region: whole song (click the ruler to set an end point)";
   $("loopReset").disabled = !r;
   if ($("mTrimLoop")) $("mTrimLoop").disabled = !r;
 }
@@ -2225,8 +2224,9 @@ function selectedNoteItems() {
 function placeNotesAt(items, rowOf, keepOriginals, verb, addLen) {
   const T0 = totalRows();
   const placed = items.map((it, i) => {
-    const r = rowOf(it, i), len = Math.max(1, (it.n.end >= T0 && it.n.cut === null ? Math.min(16, T0 - it.n.row) : it.n.end - it.n.row)) + (addLen || 0);
-    return { ch: it.ch, src: it.n.row, row: r, end: r + len, cell: { ...it.n.cell }, fx: it.n.fx.map(([o, c]) => [o, { ...c }]), cutCell: it.n.cutCell ? { ...it.n.cutCell } : null };
+    const r = rowOf(it, i), len = Math.max(1, (it.n.end >= T0 && it.n.cut === null ? Math.min(16, T0 - it.n.row) : it.n.end - it.n.row));
+    const lenNew = Math.max(1, len + (addLen || 0));
+    return { ch: it.ch, src: it.n.row, row: r, end: r + lenNew, cell: { ...it.n.cell }, fx: it.n.fx.map(([o, c]) => [o, { ...c }]), cutCell: it.n.cutCell ? { ...it.n.cutCell } : null };
   });
   if (placed.some((p) => p.row < 0)) { rollMsg(`Can't ${verb} there: some notes would land before the start of the song.`); return false; }
   const needEnd = Math.max(...placed.map((p) => p.end));
@@ -2323,18 +2323,23 @@ function cascadeNotes(by, stagger, addLen, scope) {
     for (const ch of chans) for (const n of channelNotes(M.cells[ch])) items.push({ ch, n });
     items.sort((a, b) => a.n.row - b.n.row || a.ch - b.ch);
   }
-  by = by | 0; addLen = Math.max(0, addLen | 0); if (!by && !addLen) return;
+  by = by | 0; addLen = Math.max(-64, Math.min(64, addLen | 0)); if (!by && !addLen) return;
   // stagger: the 1st note moves by N, the 2nd by 2N, ... (notes starting together move together).
   // longer notes: each note grows by L rows and every later note moves L more, so nothing overlaps (a time-stretch).
   const starts = [...new Set(items.map((it) => it.n.row))].sort((a, b) => a - b);
   const k = (it) => starts.indexOf(it.n.row);
-  const placed = placeNotesAt(items, (it) => it.n.row + (stagger ? by * (k(it) + 1) : by) + addLen * k(it), false, "move", addLen);
+  // how much each start's notes really change length (a note can't shrink below 1 row); the later notes move by the sum,
+  // using the smallest change among notes that start together so none of them can overlap
+  const T0 = totalRows(), lenOf = (it) => Math.max(1, it.n.end >= T0 && it.n.cut === null ? Math.min(16, T0 - it.n.row) : it.n.end - it.n.row);
+  const delta = starts.map((st) => Math.max(...items.filter((it) => it.n.row === st).map((it) => Math.max(1, lenOf(it) + addLen) - lenOf(it))));
+  const before = starts.map((_, i) => delta.slice(0, i).reduce((x, y) => x + y, 0));
+  const placed = placeNotesAt(items, (it) => it.n.row + (stagger ? by * (k(it) + 1) : by) + before[k(it)], false, "move", addLen);
   if (!placed) return;
   const first = Math.min(...placed.map((p) => p.row));
   if (Math.floor(first / 64) !== M.viewPat && !placed.some((p) => Math.floor(p.row / 64) === M.viewPat)) { ensureVisible(first, 4); $("mFollow").checked = false; renderPatBtns(); }
   drawRoll();
   const mv = by ? `moved ${by > 0 ? "later" : "earlier"} by ${stagger ? `${Math.abs(by)}, ${Math.abs(by) * 2}, ${Math.abs(by) * 3}… rows` : `${Math.abs(by)} row${Math.abs(by) > 1 ? "s" : ""}`}` : "";
-  rollMsg(`${placed.length} note${placed.length > 1 ? "s" : ""} ${[mv, addLen ? `each ${addLen} row${addLen > 1 ? "s" : ""} longer (later notes moved back to make room)` : ""].filter(Boolean).join(", ")}. Ctrl/Cmd+Z undoes.`);
+  rollMsg(`${placed.length} note${placed.length > 1 ? "s" : ""} ${[mv, addLen > 0 ? `each ${addLen} row${addLen > 1 ? "s" : ""} longer (later notes moved back to make room)` : addLen < 0 ? `each up to ${-addLen} row${addLen < -1 ? "s" : ""} shorter${items.some((it) => lenOf(it) + addLen < 1) ? " (none shorter than 1 row)" : ""} (later notes moved up to close the gaps)` : ""].filter(Boolean).join(", ")}. Ctrl/Cmd+Z undoes.`);
 }
 function showCtxForm(kind) {
   const items = selectedNoteItems(), firstRow = items.length ? items[0].n.row % 64 : 0;
@@ -2380,9 +2385,9 @@ function showCtxForm(kind) {
     ctxMenu.innerHTML = `<div class="ctxhead">Cascade: move ${items.length} note${items.length > 1 ? "s" : ""} along the timeline</div>
       <div class="ctxform"><label>Move later by (rows; negative = earlier) <input id="cfBy" type="number" min="-256" max="256" value="4"></label>
       <label>How <select id="cfMode"><option value="all">All notes by the same amount</option><option value="stagger">Stagger: each next note moves N more</option></select></label>
-      <label>Also make each note longer by (rows) <input id="cfLen" type="number" min="0" max="64" value="0"></label>
+      <label>Also change each note's length by (rows; negative = shorter) <input id="cfLen" type="number" min="-64" max="64" value="0"></label>
       <label>Notes <select id="cfScope"><option value="sel">The ${items.length} selected note${items.length > 1 ? "s" : ""}</option><option value="channels">Every note on ${[...new Set(items.map((it) => CH_NAMES[it.ch]))].join(", ")}</option></select></label>
-      <div class="hint">4 rows = one beat, 16 rows = one bar. "Longer" stretches the passage: each note grows and every later note moves back by the same amount, so nothing overlaps. New pages are added if notes run past the end. Use 0 rows to move by length only.</div>
+      <div class="hint">4 rows = one beat, 16 rows = one bar. A length change stretches or squeezes the passage: each note grows (or shrinks, never below 1 row) and every later note moves by the same amount, so the gaps between notes stay the same. New pages are added if notes run past the end. Use 0 rows to move by length only.</div>
       <div class="row"><button class="ctxitem ctxback" data-form="back">◀ Back</button><button class="primary" data-form="cascade">Apply</button></div></div>`;
   }
   const f = ctxMenu.querySelector("input"); if (f) { f.focus(); f.select(); }
@@ -2393,7 +2398,7 @@ ctxMenu.addEventListener("click", (e) => {
   const k = b.dataset.form;
   if (k === "back") { showCtxMenu(parseFloat(ctxMenu.style.left), parseFloat(ctxMenu.style.top)); return; }
   if (k === "page") { const pg = $("cfPage").value, row = clampInt($("cfRow").value, 0, 63, 0); hideCtxMenu(); copyToPage(pg, row); }
-  if (k === "cascade") { const by = clampInt($("cfBy").value, -256, 256, 4), st = $("cfMode").value === "stagger", ln = clampInt($("cfLen").value, 0, 64, 0), sc = $("cfScope").value; hideCtxMenu(); cascadeNotes(by, st, ln, sc); }
+  if (k === "cascade") { const by = clampInt($("cfBy").value, -256, 256, 4), st = $("cfMode").value === "stagger", ln = clampInt($("cfLen").value, -64, 64, 0), sc = $("cfScope").value; hideCtxMenu(); cascadeNotes(by, st, ln, sc); }
   if (k === "vol") { const v = clampInt($("cfVol").value, 1, 15, 12); hideCtxMenu(); setNotesVolume(v); }
   if (k === "inst") { const t = b.dataset.itype, i = +b.dataset.iidx; hideCtxMenu(); setNotesInstrument(t, i); }
   if (k === "voldef") { hideCtxMenu(); setNotesVolume(null); }
@@ -4222,9 +4227,9 @@ function sfxSetRange(r, msg) {
 }
 function updateSfxRangeUI() {
   const r = SX.range, sec = (f) => (f / 59.7275).toFixed(2) + " s";
-  $("sRangeInfo").textContent = !r ? "Selection: none. Drag on the SELECT strip above the notes to choose a stretch of time."
-    : r.inv ? `Selection: everything EXCEPT frames ${r.s}–${r.e} (${sec(r.s)}–${sec(r.e)}). Trim else would cut out the middle.`
-      : `Selection: frames ${r.s}–${r.e} (${r.e - r.s} frames, ${sec(r.e - r.s)}). Play loops it; Trim else keeps only this.`;
+  $("sRangeInfo").textContent = !r ? ""
+    : r.inv ? `Selection: everything EXCEPT frames ${r.s}–${r.e} (${sec(r.s)}–${sec(r.e)})`
+      : `Selection: frames ${r.s}–${r.e} (${r.e - r.s} frames, ${sec(r.e - r.s)})`;
   $("sRangeClear").disabled = !r;
 }
 function sfxSelectInverted() {
@@ -4393,7 +4398,7 @@ function renderSfxFxParams() {
     box.append(fxField("sfxDepth", "Depth", sl([1, 2, 3, 4, 6, 8, 12].map((v) => [v, v]), 4)));
     box.append(fxField("sfxVDelay", "Start after (frames)", sl([0, 2, 4, 8, 12].map((v) => [v, v === 0 ? "right away" : v]), 0)));
   }
-  $("sfxFxHelp").textContent = SFX_FX_HELP[t];
+  if ($("sfxFxHelp")) $("sfxFxHelp").textContent = SFX_FX_HELP[t];
 }
 $("sfxFxType").onchange = renderSfxFxParams;
 $("sfxFxBtn").onclick = () => { const p = $("sfxFxPanel"); p.classList.toggle("hidden"); $("sfxFxBtn").classList.toggle("on", !p.classList.contains("hidden")); updateSfxFxLabel(); };
@@ -4671,7 +4676,7 @@ function renderFxParams() {
     box.append(fxField("fxDepth", "Depth", sl([1, 2, 3, 4, 6, 8].map((v) => [v, v === 1 ? "1 (subtle)" : v === 8 ? "8 (wide)" : v]), 2)));
     box.append(fxField("fxVDelay", "Start after (rows)", sl([0, 1, 2, 4, 8].map((v) => [v, v === 0 ? "right away" : v]), 2)));
   }
-  $("fxHelp").textContent = FX_HELP[t];
+  if ($("fxHelp")) $("fxHelp").textContent = FX_HELP[t];
 }
 $("fxType").onchange = renderFxParams;
 $("fxBtn").onclick = () => {
@@ -4957,6 +4962,7 @@ function songFromJSON(o) {
 }
 function applySong(s) {
   transportStop(); selection.clear(); M.undoStack = [];
+  if ($("songWarn")) $("songWarn").classList.add("hidden");   // old warnings belong to the old song
   const d = Core.defaultInstruments();
   $("mName").value = s.name || "Untitled";
   $("mSpeed").value = clampInt(s.speed, 1, 20, 7); updateBpm();
@@ -5072,6 +5078,11 @@ const MANUAL = [
       <li><b>Sound FX</b> are saved as <code>.vgm</code> files: put them in <code>assets/sounds</code> and use <i>Play Sound Effect</i>.</li>
       <li>Everything you hear here is an emulation of the real Game Boy sound chip, using the same rules GB Studio's music driver (hUGEDriver) follows, so it sounds the same in game.</li>
     </ul>
+    <h3>The screen</h3>
+    <ul>
+      <li>The menu bar has File (new, open, save), Edit (undo, copy, paste, Check song, Hotkeys), View (zoom, switch tab) and Help.</li>
+      <li>The Pattern View has the channel tabs, then Record, Stop, the play controls and Loop, then the LOOP and PLAY strips above the notes.</li>
+    </ul>
     <h3>Quick start</h3>
     <ol>
       <li>Plug in a MIDI keyboard (or use the computer keys <kbd>A W S E D F T G…</kbd>; <kbd>Z</kbd>/<kbd>X</kbd> change octave).</li>
@@ -5125,20 +5136,23 @@ const MANUAL = [
       <li><b>Fade out</b>, <b>Fade in</b> and <b>Fade in &amp; out</b>: Stepped re-strikes the note at changing volumes in the number of steps you choose; Smooth uses the Game Boy's own volume envelope. Keep the length, make the note longer, or make it longer and <b>push later notes back</b> (all channels) so nothing gets cut.</li>
       <li><b>Arpeggio</b> flips between notes to sound like a chord; <b>Vibrato</b> wobbles the pitch.</li>
       <li><b>Remove effects from selection</b> clears them (and puts faded notes back to their own volume).</li>
-    </ul>`],
+    </ul>
+    <h3>Each effect in detail</h3>
+    ${[["echo", "Echo / reverb tail"], ["cascade", "Cascade"], ["xecho", "Echo on another channel"], ["nextrev", "Reverb on the next note"], ["fadeout", "Fade out"], ["fadein", "Fade in"], ["fadeinout", "Fade in & out"], ["arp", "Arpeggio"], ["vib", "Vibrato"]].map(([k, n]) => FX_HELP[k] ? `<p><b>${n}.</b> ${FX_HELP[k]}</p>` : "").join("")}`],
   ["Volume and instruments", () => `
     <ul>
       <li>Right-click ▸ <b>Volume…</b> sets 1–15 per note (a Cxx effect). The <b>Wave</b> channel only has 4 levels: 10–15 = full, 5–9 = half, 1–4 = quarter.</li>
       <li>Right-click ▸ <b>Change instrument</b> swaps the instrument of the selected notes (Duty 1 and Duty 2 share one list).</li>
+      <li>Duty 1 and Duty 2 share one duty instrument list (up to 15), like hUGETracker. Wave and Noise have their own lists.</li>
       <li>The <b>Instruments</b> cards set each instrument's duty, volume, envelope, sweep, waveform, noise type and auto-stop. Load a preset into a slot, copy instruments, or reset them. Changes apply to every note that uses that instrument.</li>
       <li>Wave instruments can use 16 built-in waveforms or one you draw.</li>
     </ul>`],
   ["Saving for GB Studio", () => `
     <ul>
-      <li><b>💾 Save .uge</b> ({key:saveUge}): the first time, pick your project's <code>assets/music</code> folder; after that it saves straight back to that file (it stays linked between sessions). <b>Save .uge as…</b> ({key:saveUgeAs}) saves a new copy.</li>
-      <li><b>Save project (.json)</b> keeps the lab's extras (echo markings, the loop region…). GB Studio reads only the .uge.</li>
-      <li><b>Open song…</b> opens a .uge (from here, hUGETracker or GB Studio) or a .json project.</li>
-      <li><b>Song checks</b> run after every save (and from 🩺 <b>Check song</b>). They warn if the song may be too big for GB Studio (16 KB), if a note is still playing when the song loops, or if the song isn't a whole number of bars, and they offer one-click fixes. They never block the save.</li>
+      <li><b>File ▸ Save</b> ({key:saveUge}): the first time, pick your project's <code>assets/music</code> folder; after that it saves straight back to that .uge (it stays linked between sessions, shown next to the song name). <b>File ▸ Save as…</b> ({key:saveUgeAs}) saves a new copy.</li>
+      <li><b>File ▸ Save project</b> writes a .json that keeps the lab's extras (echo markings, the loop region…). GB Studio reads only the .uge.</li>
+      <li><b>File ▸ Open song…</b> opens a .uge (from here, hUGETracker or GB Studio) or a .json project. <b>File ▸ New song</b> starts over.</li>
+      <li><b>Song checks</b> run after every save (and from <b>Edit ▸ Check song</b>). They warn if the song may be too big for GB Studio (16 KB), if a note is still playing when the song loops, or if the song isn't a whole number of bars, and they offer one-click fixes. They never block the save.</li>
     </ul>`],
   ["Sound FX", () => `
     <ul>
@@ -5147,7 +5161,8 @@ const MANUAL = [
       <li>Editing works like the music Pattern View: draw, drag, resize, box-select, copy / paste, right-click (move or copy to channel, copy to a frame, cascade, Volume, select inverted), zoom and pan.</li>
       <li><b>SELECT strip</b>: drag to choose a stretch of time (drag the flags to adjust; click to clear). Play loops it, ⇄ <b>Select inverted</b> flips it, and <b>✂ Trim else</b> keeps only the selection. <b>✂ Trim silence</b> removes silence at either end.</li>
       <li>Pitch-bend is recorded frame by frame. Effects: echo, echo on another channel, arpeggio, vibrato.</li>
-      <li><b>⬇ Download .vgm</b> ({key:saveUge} in this tab) for GB Studio's <code>assets/sounds</code>.</li>
+      <li><b>File ▸ Save</b> ({key:saveUge}) in this tab saves the .vgm for GB Studio's <code>assets/sounds</code>. File ▸ New / Open / Save project work on the effect.</li>
+      <li>Columns are frames: 60 per second. The SELECT strip shows the selected frames.</li>
     </ul>`],
   ["Hotkeys", () => `
     <p>Open <b>Edit ▸ Hotkeys…</b> to see every hotkey and change them. Click a key box, then press the new key (tap Ctrl or Shift on their own for a "tap" hotkey). Save sets of keys as presets; the one you pick loads when the program starts.</p>
@@ -5185,11 +5200,12 @@ const HK_ACTIONS = [
   { id: "fwdPage", group: "Transport", label: "Forward 1 page (1 s in Sound FX)", def: [], repeat: true, run: () => clickId(musicTab() ? "mTpgF" : "sTpgF") },
   { id: "loop", group: "Transport", label: "Loop on / off", def: [], run: () => clickId(musicTab() ? "mLoop" : "sLoop") },
   // File
-  { id: "saveUge", group: "File", label: "Save .uge (Sound FX tab: download .vgm)", def: ["Ctrl+S"], run: () => { if (musicTab()) saveUGE(false); else clickId("sExport"); return true; } },
-  { id: "saveUgeAs", group: "File", label: "Save .uge as…", def: ["Ctrl+Shift+S"], run: () => (musicTab() ? (saveUGE(true), true) : false) },
+  { id: "saveUge", group: "File", label: "Save (.uge; Sound FX tab: .vgm)", def: ["Ctrl+S"], run: () => { if (musicTab()) saveUGE(false); else clickId("sExport"); return true; } },
+  { id: "saveUgeAs", group: "File", label: "Save as…", def: ["Ctrl+Shift+S"], run: () => { if (musicTab()) saveUGE(true); else clickId("sExport"); return true; } },
+  { id: "newSong", group: "File", label: "New song / effect", def: [], run: () => clickId(musicTab() ? "fNew" : "sfNew") },
   { id: "openSong", group: "File", label: "Open song / effect…", def: [], run: () => clickId(musicTab() ? "fOpen" : "sfOpen") },
   { id: "saveProject", group: "File", label: "Save project (.json)", def: [], run: () => clickId(musicTab() ? "fSave" : "sfSave") },
-  { id: "checkSong", group: "File", label: "Check song", def: [], run: () => (musicTab() ? clickId("fCheck") : false) },
+  { id: "checkSong", group: "Edit", label: "Check song", def: [], run: () => (musicTab() ? clickId("fCheck") : false) },
   // Edit
   { id: "undo", group: "Edit", label: "Undo", def: ["Ctrl+Z"], edit: true, run: () => { if (musicTab()) undo(); else sfxUndo(); return true; } },
   { id: "copy", group: "Edit", label: "Copy selected notes", def: ["Ctrl+C"], edit: true, run: () => { if (musicTab()) copySelection(false); else sfxCopy(false); return true; } },
@@ -5414,6 +5430,8 @@ function showManual(i) {
 }
 
 hkLoad();
+$("fxHelpBtn").onclick = () => openManual(MANUAL.findIndex((m) => m[0] === "Effects"));
+$("sfxFxHelpBtn").onclick = () => openManual(MANUAL.findIndex((m) => m[0] === "Sound FX"));
 $("webManual").onclick = () => openManual();
 $("webHotkeys").onclick = () => openHotkeys();
 
@@ -5421,7 +5439,7 @@ $("webHotkeys").onclick = () => openHotkeys();
 (async () => {
   const D = window.froggyDesktop; if (!D) return;
   const info = await D.info();
-  $("deskBar").classList.remove("hidden"); $("webHelp").classList.add("hidden");
+  $("deskBar").classList.remove("hidden"); $("webHelp").classList.add("hidden"); document.body.classList.add("desktop");
   if (D.onMenu) D.onMenu((what) => { if (what === "about") openManual(); else if (what === "hotkeys") openHotkeys(); else runAction(what); });
   $("deskVer").textContent = "v" + info.version;
   const b = $("deskUpdate");
