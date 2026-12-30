@@ -73,7 +73,7 @@ canvas{width:100%;display:block;background:#0b0e09;border:1px solid var(--line);
 .loopbtn:not(.on){color:var(--muted)}
 .livenote{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:17px;font-weight:600;font-size:16px;background:#2b3a12;color:#e9f7b8;border:1px solid var(--accent);visibility:hidden}
 .livenote.on{visibility:visible}
-.ctxmenu{position:fixed;z-index:50;min-width:210px;background:#161c12;border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+.ctxmenu{position:fixed;z-index:50;min-width:210px;background:#161c12;border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.55);max-height:calc(100vh - 16px);overflow-y:auto}
 .ctxmenu.hidden{display:none}
 .ctxhead{font-size:13px;color:var(--muted);padding:4px 8px 6px}
 .ctxlabel{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:#7d8a70;padding:6px 8px 2px}
@@ -2132,6 +2132,7 @@ function showCtxMenu(x, y) {
     ${item("Copy to page at position…", "form:page", !n, "Copy the selected notes to another page (or a new one)")}
     ${item("Cascade notes (move along the timeline)…", "form:cascade", !n, "Move the selected notes later or earlier by a number of rows")}
     ${item("Volume…", "form:vol", !n, "Set how loud the selected notes play (a Cxx set-volume effect)")}
+    ${item("Change instrument ▸", "form:inst", !n, "Pick another instrument for the selected notes")}
     <div class="ctxsep"></div>
     ${item("Copy (Ctrl+C)", "clip", !n)}${item("Cut (Ctrl+X)", "cut", !n)}${item("Delete", "del", !n)}`;
   ctxMenu.classList.remove("hidden");
@@ -2236,6 +2237,22 @@ function copyToPage(pageVal, startRow) {
   renderPatBtns(true); drawRoll();
   rollMsg(`Copied ${placed.length} note${placed.length > 1 ? "s" : ""} to page ${page + 1}, row ${String(r0 % 64).padStart(2, "0")}. Ctrl/Cmd+Z undoes.`);
 }
+/** Give the selected notes of instrument type t ("duty" / "wave" / "noise") instrument number i. */
+function setNotesInstrument(t, i) {
+  const items = selectedNoteItems().filter((it) => TYPE_OF[it.ch] === t);
+  if (!items.length || !inst[t][i]) return;
+  pushUndo();
+  let n = 0;
+  for (const { ch, n: q } of items) {
+    const a = M.cells[ch], c = a[q.row]; if (!c || c.note == null) continue;
+    a[q.row] = { ...c, inst: i }; n++;
+    // fade steps / same-channel echoes that belong to this note follow it (they re-strike the same sound)
+    for (let r = q.row + 1; r < a.length; r++) { const d = a[r]; if (!d) continue; if (d.note != null && (d.tag === "fade")) { a[r] = { ...d, inst: i }; continue; } if (d.note != null || isCut(d)) break; }
+  }
+  drawRoll();
+  const f = items[0]; if (f) auditionNote(f.ch, M.cells[f.ch][f.n.row].note, i);
+  rollMsg(`${n} note${n > 1 ? "s" : ""} now use ${inst[t][i].name || `instrument ${i + 1}`}. Ctrl/Cmd+Z undoes.`);
+}
 /** Set the volume (1–15) of the selected notes with a Cxx effect on each note's row; null = back to the instrument's volume. */
 function setNotesVolume(v) {
   const items = selectedNoteItems(); if (!items.length) { rollMsg("Select some notes first."); return; }
@@ -2277,6 +2294,20 @@ function showCtxForm(kind) {
       <label>Start at row (0–63) <input id="cfRow" type="number" min="0" max="63" value="${firstRow}"></label>
       <div class="hint">The notes keep their spacing and channels. Row ${String(firstRow).padStart(2, "0")} keeps their current position on the page.</div>
       <div class="row"><button class="ctxitem ctxback" data-form="back">◀ Back</button><button class="primary" data-form="page">Copy</button></div></div>`;
+  } else if (kind === "inst") {
+    // one list per instrument type in the selection (Duty 1 and Duty 2 share the duty list)
+    const TNAME = { duty: "Duty 1 & 2", wave: "Wave", noise: "Noise" };
+    const types = [...new Set(items.map((it) => TYPE_OF[it.ch]))];
+    ctxMenu.innerHTML = `<div class="ctxhead">Change instrument: ${items.length} note${items.length > 1 ? "s" : ""}</div>`
+      + types.map((t) => {
+        const mine = items.filter((it) => TYPE_OF[it.ch] === t), cur = new Set(mine.map((it) => it.n.cell.inst));
+        return `<div class="ctxlabel">${TNAME[t]} instruments${types.length > 1 ? ` (${mine.length} note${mine.length > 1 ? "s" : ""})` : ""}</div>`
+          + inst[t].map((o, i) => `<button class="ctxitem" data-form="inst" data-itype="${t}" data-iidx="${i}" title="Use ${(o.name || "").replace(/"/g, "&quot;")} for these notes">${cur.size === 1 && cur.has(i) ? "✓ " : "<span style='display:inline-block;width:1.1em'></span>"}${String(i + 1).padStart(2, "0")} · ${(o.name || `Instrument ${i + 1}`).replace(/</g, "&lt;")}</button>`).join("");
+      }).join("")
+      + `<div class="row" style="margin-top:6px"><button class="ctxitem ctxback" data-form="back">◀ Back</button></div>`;
+    const r = ctxMenu.getBoundingClientRect();
+    if (r.bottom > window.innerHeight - 8) ctxMenu.style.top = Math.max(8, window.innerHeight - r.height - 8) + "px";
+    return;
   } else if (kind === "vol") {
     const f = items[0], v0 = f ? noteVolume(f.ch, f.n.cell) : 12;
     const allWave = items.every((it) => it.ch === 2), anyWave = items.some((it) => it.ch === 2);
@@ -2311,6 +2342,7 @@ ctxMenu.addEventListener("click", (e) => {
   if (k === "page") { const pg = $("cfPage").value, row = clampInt($("cfRow").value, 0, 63, 0); hideCtxMenu(); copyToPage(pg, row); }
   if (k === "cascade") { const by = clampInt($("cfBy").value, -256, 256, 4), st = $("cfMode").value === "stagger"; hideCtxMenu(); cascadeNotes(by, st); }
   if (k === "vol") { const v = clampInt($("cfVol").value, 1, 15, 12); hideCtxMenu(); setNotesVolume(v); }
+  if (k === "inst") { const t = b.dataset.itype, i = +b.dataset.iidx; hideCtxMenu(); setNotesInstrument(t, i); }
   if (k === "voldef") { hideCtxMenu(); setNotesVolume(null); }
 });
 ctxMenu.addEventListener("keydown", (e) => {
