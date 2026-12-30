@@ -4647,7 +4647,7 @@ function renderFxParams() {
     box.append(fxField("fxFStyle", "Style", style));
     const steps = fxField("fxFSteps", "Steps", sl([2, 3, 4, 5, 6, 8, 12, 16].map((v) => [v, v]), 4));
     box.append(steps);
-    const lenSel = sl([[0, "Keep as it is"], [4, "4 rows longer"], [8, "8 rows longer"], [16, "16 rows longer (1 bar)"], [32, "32 rows longer"]], 0);
+    const lenSel = sl([[0, "Keep as it is"], [1, "1 row longer"], [2, "2 rows longer"], [4, "4 rows longer"], [8, "8 rows longer"], [16, "16 rows longer (1 bar)"], [32, "32 rows longer"]], 0);
     box.append(fxField("fxFLen", "Note length", lenSel));
     const push = document.createElement("label"); push.className = "inline";
     push.innerHTML = '<input id="fxFPush" type="checkbox"> Push later notes back to make room (all channels)';
