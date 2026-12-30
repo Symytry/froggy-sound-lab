@@ -193,13 +193,7 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <label class="inline" title="On: recording loops over the existing pages so you can overdub. Off: recording keeps going and adds new pages as needed."><input id="mLoopRec" type="checkbox"> Loop recording (overdub)</label>
         <label class="inline"><input id="mVel" type="checkbox"> Velocity → volume (Cxx effect)</label>
       </div>
-      <div class="row" style="margin-top:10px">
-        <span style="flex:1"></span>
-        <button id="mUndo" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
-        <select id="mClearSel"><option value="all">All channels</option><option value="0">Duty 1</option><option value="1">Duty 2</option><option value="2">Wave</option><option value="3">Noise</option></select>
-        <button id="mClear">Clear</button>
-        <button id="mTrim" title="Remove empty patterns at the end and end the song at the bar after your last note">✂ Trim silence</button>
-        <button id="mTrimLoop" title="Cut the song down to the loop region: it starts at the loop start and ends at the loop end" disabled>✂ Trim to loop</button>
+      <div class="row webonly" style="margin-top:10px;justify-content:flex-end">
         <button id="mExport" class="webonly primary" title="Save the song as a .uge for GB Studio (Ctrl+S)">💾 Save .uge</button>
       </div>
     </div>
@@ -239,6 +233,12 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <div class="seg" title="Shift+wheel or Ctrl+Alt+wheel zooms · Ctrl+wheel scrolls right · Alt+wheel scrolls left · hold Space and drag to pan">
           <button id="zoomOut" title="Zoom out">−</button><span id="zoomLbl" class="zoomlbl">100%</span><button id="zoomIn" title="Zoom in">+</button><button id="zoomReset" title="Reset zoom (one page)">⟲</button><button id="zoomFit" title="Zoom out to see the whole song (up to 8 pages at once)">⤢ All pages</button>
         </div>
+        <span style="flex:1"></span>
+        <div class="row" style="gap:6px">
+        <button id="mUndo" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
+        <select id="mClearSel"><option value="all">All channels</option><option value="0">Duty 1</option><option value="1">Duty 2</option><option value="2">Wave</option><option value="3">Noise</option></select>
+        <button id="mClear">Clear</button>
+        </div>
       </div>
       <div class="row" style="margin-top:8px;gap:10px">
         <button id="mRec" class="rec" title="Record (tap Ctrl)">● Record</button>
@@ -248,9 +248,12 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <span class="status" id="mPos">Pattern 1 · Row 00</span>
         <span class="livenote" id="mLive" aria-live="polite"></span>
         <span id="mEndChip" class="pill hidden"></span>
-        <span style="flex:1"></span>
+        <div class="row" style="gap:6px;margin-left:auto;justify-content:flex-end">
         <button id="loopAuto" title="Set the loop region to fit your notes: from the first note to the end of the last one">⤢ Auto detect loop region</button>
         <button id="loopReset" title="Remove the loop start/end markers" disabled>✕ Reset loop region</button>
+        <button id="mTrimLoop" title="Cut the song down to the loop region: it starts at the loop start and ends at the loop end" disabled>✂ Trim to loop</button>
+        <button id="mTrim" title="Remove empty patterns at the end and end the song at the bar after your last note">✂ Trim silence</button>
+        </div>
       </div>
       <div id="rollMsg" class="hint" style="min-height:20px;margin-top:4px;color:#f0a39b;opacity:0;transition:opacity .3s"></div>
       <canvas id="ruler" height="30" style="height:30px;cursor:pointer;border-bottom:0;border-radius:6px 6px 0 0"></canvas>
@@ -322,13 +325,7 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         </label>
       </div>
       <div class="hint" id="sPresetTip" style="margin-top:6px"></div>
-      <div class="row" style="margin-top:10px">
-        <span style="flex:1"></span>
-        <button id="sUndo" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
-        <select id="sClearSel"><option value="all">All channels</option><option value="0">Pulse 1</option><option value="1">Pulse 2</option><option value="3">Noise</option></select>
-        <button id="sClear">Clear</button>
-        <button id="sTrim" title="Remove silence before the first sound and after the sound has faded out">✂ Trim silence</button>
-        <button id="sTrimElse" title="Keep only the selection (the stretch on the SELECT strip, or the selected notes) and cut everything else away">✂ Trim else</button>
+      <div class="row webonly" style="margin-top:10px;justify-content:flex-end">
         <button id="sExport" class="webonly primary">⬇ Download .vgm</button>
       </div>
     </div>
@@ -356,6 +353,12 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <div class="seg" title="Shift+wheel or Ctrl+Alt+wheel zooms · Ctrl+wheel scrolls right · Alt+wheel scrolls left · hold Space and drag to pan">
           <button id="sZoomOut" title="Zoom out">−</button><span id="sZoomLbl" class="zoomlbl">100%</span><button id="sZoomIn" title="Zoom in">+</button><button id="sZoomReset" title="Reset zoom (fit the whole effect)">⟲</button>
         </div>
+        <span style="flex:1"></span>
+        <div class="row" style="gap:6px">
+        <button id="sUndo" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
+        <select id="sClearSel"><option value="all">All channels</option><option value="0">Pulse 1</option><option value="1">Pulse 2</option><option value="3">Noise</option></select>
+        <button id="sClear">Clear</button>
+        </div>
       </div>
       <div class="row" style="margin-top:8px;gap:10px">
         <button id="sRec" class="rec" title="Record total: the clock runs, so your notes land where you play them in time (pauses and all). Records on top of what is there.">● Record total</button>
@@ -365,10 +368,13 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <button id="sLoop" class="loopbtn on" aria-pressed="true" title="Loop playback: ON (click to turn off)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/></svg><span>Loop</span></button>
         <span class="status" id="sInfo">No take yet</span>
         <span class="livenote" id="sLive" aria-live="polite"></span>
-        <span style="flex:1"></span>
+        <div class="row" style="gap:6px;margin-left:auto;justify-content:flex-end">
         <span class="hint" id="sRangeInfo"></span>
         <button id="sInvert" title="Select everything except the current selection">⇄ Select inverted</button>
         <button id="sRangeClear" title="Remove the time selection" disabled>✕ Clear selection</button>
+        <button id="sTrimElse" title="Keep only the selection (the stretch on the SELECT strip, or the selected notes) and cut everything else away">✂ Trim else</button>
+        <button id="sTrim" title="Remove silence before the first sound and after the sound has faded out">✂ Trim silence</button>
+        </div>
       </div>
       <div id="sfxMsg" class="hint" style="min-height:20px;margin-top:4px;color:#f0a39b;opacity:0;transition:opacity .3s"></div>
       <canvas id="sRuler" height="30" title="Drag to select a stretch of time · drag the ▶ ◀ flags to adjust · click to clear" style="height:30px;cursor:pointer;border-bottom:0;border-radius:6px 6px 0 0;touch-action:none"></canvas>
@@ -2171,7 +2177,7 @@ ctxMenu.addEventListener("click", (e) => {
   else if (fn === "chcascade") {
     const chans = arg === "all" ? [0, 1, 2, 3] : [+arg];
     selection = new Set(); for (const ch of chans) for (const q of channelNotes(M.cells[ch])) selection.add(selKey(ch, q.row));
-    drawRoll(); ctxMenu.classList.remove("hidden"); showCtxForm("cascade"); return;
+    drawRoll(); ctxMenu.classList.remove("hidden"); showCtxForm.preScope = true; showCtxForm("cascade"); return;
   }
   else if (fn === "chdelpage") clearChannelNotes(arg === "all" ? "all" : +arg, true);
 });
@@ -2316,30 +2322,37 @@ function insertRows(at, n) {
   if (M.region) { if (M.region.s >= at) M.region.s += n; if (M.region.e > at) M.region.e += n; M.region.e = Math.min(M.region.e, totalRows()); }
   void T; return true;
 }
-function cascadeNotes(by, stagger, addLen, scope) {
-  let items = selectedNoteItems(); if (!items.length) { rollMsg("Select some notes first."); return; }
-  if (scope === "channels") {   // every note on the channels the selection touches
-    const chans = new Set(items.map((it) => it.ch)); items = [];
+function cascadeNotes(by, stagger, addLen, scope, chanList, each) {
+  let items = selectedNoteItems();
+  if (scope === "channels") {   // every note on the chosen channels (default: the ones the selection touches)
+    const chans = new Set(chanList && chanList.length ? chanList : items.map((it) => it.ch)); items = [];
     for (const ch of chans) for (const n of channelNotes(M.cells[ch])) items.push({ ch, n });
     items.sort((a, b) => a.n.row - b.n.row || a.ch - b.ch);
   }
+  if (!items.length) { rollMsg(scope === "channels" ? "Those channels have no notes." : "Select some notes first."); return; }
   by = by | 0; addLen = Math.max(-64, Math.min(64, addLen | 0)); if (!by && !addLen) return;
   // stagger: the 1st note moves by N, the 2nd by 2N, ... (notes starting together move together).
   // longer notes: each note grows by L rows and every later note moves L more, so nothing overlaps (a time-stretch).
-  const starts = [...new Set(items.map((it) => it.n.row))].sort((a, b) => a - b);
-  const k = (it) => starts.indexOf(it.n.row);
   // how much each start's notes really change length (a note can't shrink below 1 row); the later notes move by the sum,
-  // using the smallest change among notes that start together so none of them can overlap
+  // using the smallest change among notes that start together so none of them can overlap.
+  // Together: one count across all the channels. Each channel on its own: a separate count per channel.
   const T0 = totalRows(), lenOf = (it) => Math.max(1, it.n.end >= T0 && it.n.cut === null ? Math.min(16, T0 - it.n.row) : it.n.end - it.n.row);
-  const delta = starts.map((st) => Math.max(...items.filter((it) => it.n.row === st).map((it) => Math.max(1, lenOf(it) + addLen) - lenOf(it))));
-  const before = starts.map((_, i) => delta.slice(0, i).reduce((x, y) => x + y, 0));
-  const placed = placeNotesAt(items, (it) => it.n.row + (stagger ? by * (k(it) + 1) : by) + before[k(it)], false, "move", addLen);
+  const groups = each ? [...new Set(items.map((it) => it.ch))].map((ch) => items.filter((it) => it.ch === ch)) : [items];
+  const newRow = new Map();
+  for (const grp of groups) {
+    const starts = [...new Set(grp.map((it) => it.n.row))].sort((a, b) => a - b);
+    const delta = starts.map((st) => Math.max(...grp.filter((it) => it.n.row === st).map((it) => Math.max(1, lenOf(it) + addLen) - lenOf(it))));
+    const before = starts.map((_, i) => delta.slice(0, i).reduce((x, y) => x + y, 0));
+    for (const it of grp) { const k = starts.indexOf(it.n.row); newRow.set(it, it.n.row + (stagger ? by * (k + 1) : by) + before[k]); }
+  }
+  const chNames = [...new Set(items.map((it) => it.ch))].sort().map((c) => CH_NAMES[c]);
+  const placed = placeNotesAt(items, (it) => newRow.get(it), false, "move", addLen);
   if (!placed) return;
   const first = Math.min(...placed.map((p) => p.row));
   if (Math.floor(first / 64) !== M.viewPat && !placed.some((p) => Math.floor(p.row / 64) === M.viewPat)) { ensureVisible(first, 4); $("mFollow").checked = false; renderPatBtns(); }
   drawRoll();
   const mv = by ? `moved ${by > 0 ? "later" : "earlier"} by ${stagger ? `${Math.abs(by)}, ${Math.abs(by) * 2}, ${Math.abs(by) * 3}… rows` : `${Math.abs(by)} row${Math.abs(by) > 1 ? "s" : ""}`}` : "";
-  rollMsg(`${placed.length} note${placed.length > 1 ? "s" : ""} ${[mv, addLen > 0 ? `each ${addLen} row${addLen > 1 ? "s" : ""} longer (later notes moved back to make room)` : addLen < 0 ? `each up to ${-addLen} row${addLen < -1 ? "s" : ""} shorter${items.some((it) => lenOf(it) + addLen < 1) ? " (none shorter than 1 row)" : ""} (later notes moved up to close the gaps)` : ""].filter(Boolean).join(", ")}. Ctrl/Cmd+Z undoes.`);
+  rollMsg(`${placed.length} note${placed.length > 1 ? "s" : ""} on ${chNames.join(", ")}${each && chNames.length > 1 ? " (each channel on its own)" : ""} ${[mv, addLen > 0 ? `each ${addLen} row${addLen > 1 ? "s" : ""} longer (later notes moved back to make room)` : addLen < 0 ? `each up to ${-addLen} row${addLen < -1 ? "s" : ""} shorter${items.some((it) => lenOf(it) + addLen < 1) ? " (none shorter than 1 row)" : ""} (later notes moved up to close the gaps)` : ""].filter(Boolean).join(", ")}. Ctrl/Cmd+Z undoes.`);
 }
 function showCtxForm(kind) {
   const items = selectedNoteItems(), firstRow = items.length ? items[0].n.row % 64 : 0;
@@ -2382,12 +2395,15 @@ function showCtxForm(kind) {
     if (anyWave && $("cfWaveLvl")) $("cfWaveLvl").textContent = `Wave will play ${v0} at ${waveLvl(v0)}.`;
     ctxMenu.querySelectorAll("[data-volset]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); sl.value = b.dataset.volset; preview(); }));
   } else {
+    setTimeout(() => { const sc = $("cfScope"); if (!sc) return; const sync = () => { $("cfChans").style.display = sc.value === "channels" ? "" : "none"; }; sc.onchange = sync; sync(); if (showCtxForm.preScope) { sc.value = "channels"; sync(); showCtxForm.preScope = null; } }, 0);
     ctxMenu.innerHTML = `<div class="ctxhead">Cascade: move ${items.length} note${items.length > 1 ? "s" : ""} along the timeline</div>
       <div class="ctxform"><label>Move later by (rows; negative = earlier) <input id="cfBy" type="number" min="-256" max="256" value="4"></label>
       <label>How <select id="cfMode"><option value="all">All notes by the same amount</option><option value="stagger">Stagger: each next note moves N more</option></select></label>
       <label>Also change each note's length by (rows; negative = shorter) <input id="cfLen" type="number" min="-64" max="64" value="0"></label>
-      <label>Notes <select id="cfScope"><option value="sel">The ${items.length} selected note${items.length > 1 ? "s" : ""}</option><option value="channels">Every note on ${[...new Set(items.map((it) => CH_NAMES[it.ch]))].join(", ")}</option></select></label>
-      <div class="hint">4 rows = one beat, 16 rows = one bar. A length change stretches or squeezes the passage: each note grows (or shrinks, never below 1 row) and every later note moves by the same amount, so the gaps between notes stay the same. New pages are added if notes run past the end. Use 0 rows to move by length only.</div>
+      <label>Notes <select id="cfScope"><option value="sel">The ${items.length} selected note${items.length > 1 ? "s" : ""}</option><option value="channels">Every note on these channels:</option></select></label>
+      <div id="cfChans" class="row" style="gap:12px;display:none">${[0, 1, 2, 3].map((ch) => `<label class="inline"><input type="checkbox" data-cfch="${ch}" ${items.some((it) => it.ch === ch) ? "checked" : ""}><span class="ctxdot" style="background:${CH_COLORS[ch]}"></span>${CH_NAMES[ch]}</label>`).join("")}</div>
+      <label>Channels <select id="cfEach"><option value="together">Together (channels stay in step)</option><option value="each">Each channel on its own</option></select></label>
+      <div class="hint">4 rows = one beat, 16 rows = one bar. A length change stretches or squeezes the passage: each note grows (or shrinks, never below 1 row) and every later note moves by the same amount, so the gaps between notes stay the same. "Each channel on its own" counts the stagger and the length change separately on every channel, from that channel's own notes; "Together" counts them across all the channels so they stay lined up. New pages are added if notes run past the end. Use 0 rows to move by length only.</div>
       <div class="row"><button class="ctxitem ctxback" data-form="back">◀ Back</button><button class="primary" data-form="cascade">Apply</button></div></div>`;
   }
   const f = ctxMenu.querySelector("input"); if (f) { f.focus(); f.select(); }
@@ -2398,7 +2414,12 @@ ctxMenu.addEventListener("click", (e) => {
   const k = b.dataset.form;
   if (k === "back") { showCtxMenu(parseFloat(ctxMenu.style.left), parseFloat(ctxMenu.style.top)); return; }
   if (k === "page") { const pg = $("cfPage").value, row = clampInt($("cfRow").value, 0, 63, 0); hideCtxMenu(); copyToPage(pg, row); }
-  if (k === "cascade") { const by = clampInt($("cfBy").value, -256, 256, 4), st = $("cfMode").value === "stagger", ln = clampInt($("cfLen").value, -64, 64, 0), sc = $("cfScope").value; hideCtxMenu(); cascadeNotes(by, st, ln, sc); }
+  if (k === "cascade") {
+    const by = clampInt($("cfBy").value, -256, 256, 4), st = $("cfMode").value === "stagger", ln = clampInt($("cfLen").value, -64, 64, 0), sc = $("cfScope").value;
+    const chans = [...ctxMenu.querySelectorAll("[data-cfch]")].filter((x) => x.checked).map((x) => +x.dataset.cfch), each = $("cfEach").value === "each";
+    if (sc === "channels" && !chans.length) { rollMsg("Tick at least one channel to cascade."); return; }
+    hideCtxMenu(); cascadeNotes(by, st, ln, sc, chans, each);
+  }
   if (k === "vol") { const v = clampInt($("cfVol").value, 1, 15, 12); hideCtxMenu(); setNotesVolume(v); }
   if (k === "inst") { const t = b.dataset.itype, i = +b.dataset.iidx; hideCtxMenu(); setNotesInstrument(t, i); }
   if (k === "voldef") { hideCtxMenu(); setNotesVolume(null); }
