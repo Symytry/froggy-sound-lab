@@ -239,6 +239,7 @@ input[type=range]{accent-color:var(--accent)}
               <option value="xecho">Echo on another channel</option>
               <option value="nextrev">Reverb on the next note (same channel or another)</option>
               <option value="fadeout">Fade out (to silence)</option>
+              <option value="fadein">Fade in (from quiet)</option>
               <option value="arp">Arpeggio chord</option>
               <option value="vib">Vibrato</option>
             </select>
@@ -4580,6 +4581,7 @@ const FX_HELP = {
   cascade: "After each note, a softer copy of the note that came BEFORE it plays, so the melody trails behind itself like a gentle reverb. With more than 1 echo, the notes before that follow too, each one quieter (note, previous, the one before that…). Style, Fade, Echo sound and Echo tail work like Echo. The first note has nothing before it, unless you tick 'First note echoes itself'. Echoes only fill free rows before the channel's next note.",
   xecho: "Copies the notes onto another channel, a few rows later and quieter. This is the classic Game Boy reverb (Link's Awakening uses it a lot). Copies only go into empty spots, and the pitch is shifted an octave when copying to or from Wave so it matches. Tip: use a soft instrument on the echo channel.",
   fadeout: "Fades each selected note down to silence. Stepped re-strikes the note at a lower volume on each step (a Cxx set-volume per step, the usual tracker way), so you choose exactly how many steps it takes. Smooth sets the Game Boy's own volume envelope on the note so the hardware fades it continuously; the fade speed is picked to fit the note's length (the slowest setting fades over about 1.6 s). The Wave channel has no envelope, so it always fades in steps (and only has 4 volume levels). Notes keep their length unless you pick a longer one; a longer note stops before the next note on its channel. The fade steps are drawn as separate, darker notes after the original.",
+  fadein: "The reverse of Fade out: each selected note starts quiet and swells up to its normal volume. Stepped starts the note at a low volume and re-strikes it louder on each step (a Cxx set-volume per step), reaching full volume on the last step, so you choose exactly how many steps it takes. Smooth starts the note silent and uses the Game Boy's own volume envelope to rise continuously; the hardware always rises to the top volume (15), and the speed is picked to fit the note's length (the slowest setting takes about 1.6 s). The Wave channel has no envelope, so it always uses steps (and only has 4 levels). Notes keep their length unless you pick a longer one; a longer note stops before the next note on its channel.",
   nextrev: "Each selected note leaves a softer copy of itself on the NEXT note in the line: the copy keeps this note's pitch but is placed after the following note (or under it, on another channel), so the old note hangs in the air like a reverb. On the same channel it plays when the next note ends (if there's a free row). On another channel it can start with the next note so both sound together. Copies only go into empty spots and never cut other notes. Pitch is shifted an octave to or from Wave so it matches.",
   arp: "Flips quickly between the note and two others (every 1/60 s) so one channel sounds like a chord. That's the classic chiptune trick. It fills every row the note is held, up to the end of its pattern. Effects share one slot per row, so rows that already have a different effect are skipped.",
   vib: "Wobbles the pitch while the note is held. A short delay before it starts sounds most natural, like a singer. It fills every row the note is held, up to the end of its pattern. Only pulse and wave notes can use it.",
@@ -4617,7 +4619,7 @@ function renderFxParams() {
     box.append(fxField("fxTarget", "Echo onto", sl([[0, "Duty 1"], [1, "Duty 2"], [2, "Wave"]], 1)));
     box.append(fxField("fxDelay", "Delay (rows)", sl([1, 2, 3, 4, 6, 8].map((v) => [v, v]), 3)));
     box.append(fxField("fxVol", "Echo volume", sl([[0.75, "75%"], [0.5, "50%"], [0.35, "35%"], [0.25, "25%"]], 0.5)));
-  } else if (t === "fadeout") {
+  } else if (t === "fadeout" || t === "fadein") {
     const style = sl([["step", "Stepped (set number of steps)"], ["smooth", "Smooth (hardware envelope)"]], "step");
     box.append(fxField("fxFStyle", "Style", style));
     const steps = fxField("fxFSteps", "Steps", sl([2, 3, 4, 5, 6, 8, 12, 16].map((v) => [v, v]), 4));
@@ -4660,6 +4662,14 @@ function noteVolume(ch, c) {
 }
 // Next "real" note (not one of our echoes) after row r
 function nextRealNote(arr, r) { for (let i = r + 1; i < arr.length; i++) if (arr[i] && arr[i].note != null && arr[i].tag !== "echo" && arr[i].tag !== "fade") return i; return arr.length; }
+// The note's own volume before any fade: the loudest of the note and its fade steps (fade out starts at it, fade in ends at it).
+// A smooth fade-in starts the note at 0 with a rising envelope, so then it's the instrument's volume.
+function fadeBaseVol(ch, arr, r) {
+  const c = arr[r];
+  let v = c.fx === 12 && ch !== 2 && (c.fxp >> 7) & 1 && !(c.fxp & 15) ? noteVolume(ch, { ...c, fx: null }) : noteVolume(ch, c);
+  for (let i = r + 1; i < arr.length; i++) { const d = arr[i]; if (!d) continue; if (d.note != null && d.tag === "fade") { v = Math.max(v, d.fxp & 15); continue; } if (d.note != null || isCut(d)) break; }
+  return v;
+}
 function clearEchoes(arr, r) {
   for (let i = r + 1; i < arr.length; i++) {
     const c = arr[i];
@@ -4763,32 +4773,53 @@ $("fxApply").onclick = () => {
       const end = (cut !== null ? cut : Math.min(next, T)) + d;
       if (end < T && !b[end]) b[end] = { ...CUT(), tag: "echo" };
     }
-  } else if (t === "fadeout") {
-    const style = $("fxFStyle").value, wantSteps = +$("fxFSteps").value, ext = +$("fxFLen").value;
+  } else if (t === "fadeout" || t === "fadein") {
+    const up = t === "fadein", style = $("fxFStyle").value, wantSteps = +$("fxFSteps").value, ext = +$("fxFLen").value;
+    // the GB envelope speed actually used is our pace OR'd with the instrument's (hUGEDriver's Cxy keeps the instrument's low bits)
+    const bestPace = (target, instPace) => { let best = 1, err = 1e9; for (let q = 1; q <= 7; q++) { const e = Math.abs((q | instPace) - target); if (e < err) { err = e; best = q; } } return best; };
     for (const [ch, r] of notes) {
-      const a = M.cells[ch], c = a[r]; if (!c || c.note == null) continue;
+      const a = M.cells[ch]; if (!a[r] || a[r].note == null) continue;
+      const vBase = fadeBaseVol(ch, a, r);
       clearEchoes(a, r);                                      // re-applying replaces the old fade steps
-      const next = nextRealNote(a, r), cut = findCut(a, r);
+      const c = a[r], next = nextRealNote(a, r), cut = findCut(a, r);
       let end = cut !== null ? cut : next < T ? next : Math.min(T, r + 16);   // a note ringing to the song's end fades over a bar
       if (ext) { const want = Math.min(next, end + ext, T); if (want > end) { setNoteEnd(M.cells, ch, r, want); end = want; } }
       else if (cut === null && next >= T) setNoteEnd(M.cells, ch, r, end);   // give a never-ending note a real end
-      const len = end - r, v0 = noteVolume(ch, c), o = instFor(ch, c.inst);
-      if (style === "smooth" && ch !== 2) {
-        // hardware fade: volume drops one level every pace/64 s, so pick the pace that reaches 0 at the note's end
+      const len = end - r, v0 = vBase, o = instFor(ch, c.inst), instPace = o ? o.pace & 7 : 0;
+      const secs = (len * M.speed) / 59.73;
+      // smooth = hardware envelope (pulse and noise only; Wave has none). Fade out can't work on an instrument that already swells up.
+      if (style === "smooth" && ch !== 2 && (up || !(o && o.envUp))) {
         if (c.fx != null && c.fx !== 12) { skipped++; continue; }
-        const secs = (len * M.speed) / 59.73, pace = Math.max(1, Math.min(7, Math.round((secs * 64) / Math.max(1, v0))));
-        a[r] = { ...c, fx: 12, fxp: (pace << 4) | Math.min(15, v0) };
+        if (up) {
+          // start silent and rise one level every pace/64 s up to 15
+          const pace = bestPace((secs * 64) / 15, instPace);
+          a[r] = { ...c, fx: 12, fxp: ((8 | pace) << 4) | 0 };
+        } else {
+          // drop one level every pace/64 s from the note's volume to 0
+          const pace = bestPace((secs * 64) / Math.max(1, v0), instPace);
+          a[r] = { ...c, fx: 12, fxp: (pace << 4) | Math.min(15, v0) };
+        }
         placed++; continue;
       }
-      // stepped: re-strike the note at v0 × (S-k)/S on S evenly spaced rows, then silence at the end
+      // stepped: S evenly spaced strikes. Fade out: v0 × (S-k)/S, then silence. Fade in: v0 × (k+1)/S, ending at full volume.
       const S = Math.max(1, Math.min(wantSteps, len));
       if (S < 2) { skipped++; continue; }
+      const volAt = (k) => Math.max(1, Math.round(up ? (v0 * (k + 1)) / S : (v0 * (S - k)) / S));
+      const fxpFor = (v) => (ch === 2 ? cParam(ch, o, v) : v);   // envelope 0 = hold each step steady
+      if (up) {
+        if (c.fx != null && c.fx !== 12) { skipped++; continue; }  // the first (quietest) step goes on the note itself
+        a[r] = { ...c, fx: 12, fxp: fxpFor(volAt(0)) }; placed++;
+      }
+      else if (c.fx === 12) {
+        // fade out starts from the note's own volume (undo a smooth fade-in that starts silent)
+        a[r] = ch !== 2 && (c.fxp >> 7) & 1 && !(c.fxp & 15) ? { ...c, fx: null, fxp: 0 } : { ...c, fxp: ch === 2 ? v0 : (c.fxp & 0xf0) | v0 };
+      }
       for (let k = 1; k < S; k++) {
-        const rr = r + Math.round((k * len) / S), v = Math.max(1, Math.round((v0 * (S - k)) / S));
+        const rr = r + Math.round((k * len) / S);
         if (rr >= end) break;
         const ex = a[rr];
         if (ex && (ex.note != null || isCut(ex))) { skipped++; continue; }
-        a[rr] = { note: c.note, inst: c.inst, fx: 12, fxp: ch === 2 ? cParam(ch, o, v) : v, tag: "fade" };   // envelope 0 = hold each step steady
+        a[rr] = { note: c.note, inst: c.inst, fx: 12, fxp: fxpFor(volAt(k)), tag: "fade" };
         placed++;
       }
     }
@@ -4842,6 +4873,9 @@ $("fxRemove").onclick = () => {
   let n = 0;
   for (const [ch, r] of notes) {
     const a = M.cells[ch];
+    const hadFade = (() => { for (let i = r + 1; i < a.length; i++) { const d = a[i]; if (!d) continue; if (d.tag === "fade") return true; if (d.note != null || isCut(d)) return false; } return false; })();
+    const smoothIn = a[r] && a[r].fx === 12 && ch !== 2 && (a[r].fxp >> 7) & 1 && !(a[r].fxp & 15);
+    if (hadFade || smoothIn) { const base = fadeBaseVol(ch, a, r), c = a[r]; a[r] = smoothIn ? { ...c, fx: null, fxp: 0 } : c.fx === 12 ? { ...c, fxp: ch === 2 ? base : (c.fxp & 0xf0) | base } : c; n++; }
     for (const i of spanRows(a, r)) {
       const c = a[i];
       if (c && (c.fx === 0 || c.fx === 4)) { a[i] = c.note != null ? { ...c, fx: null, fxp: 0 } : null; n++; }
