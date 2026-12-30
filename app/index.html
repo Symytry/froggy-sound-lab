@@ -238,6 +238,7 @@ input[type=range]{accent-color:var(--accent)}
               <option value="cascade">Cascade (softer copy of the previous note)</option>
               <option value="xecho">Echo on another channel</option>
               <option value="nextrev">Reverb on the next note (same channel or another)</option>
+              <option value="fadeout">Fade out (to silence)</option>
               <option value="arp">Arpeggio chord</option>
               <option value="vib">Vibrato</option>
             </select>
@@ -4540,6 +4541,7 @@ const FX_HELP = {
   echo: "Adds a trail of short, quieter copies after each note (drawn in fading blues). Tight puts them right after each other (+1, +2, +3 rows). Drifting spreads them out with gaps (+3, +5, +7). Each copy gets its own lower volume (a Cxx 'set volume' command), so the trail fades out. A channel plays one note at a time, so echoes only use free rows before the channel's next note. The Wave channel only has 4 volume steps, so its echoes fade in big jumps. For a soft, lingering trail, keep Echo sound on 'Soft & round' and Echo tail on 'Fade out & linger'.",
   cascade: "After each note, a softer copy of the note that came BEFORE it plays, so the melody trails behind itself like a gentle reverb. With more than 1 echo, the notes before that follow too, each one quieter (note, previous, the one before that…). Style, Fade, Echo sound and Echo tail work like Echo. The first note has nothing before it, unless you tick 'First note echoes itself'. Echoes only fill free rows before the channel's next note.",
   xecho: "Copies the notes onto another channel, a few rows later and quieter. This is the classic Game Boy reverb (Link's Awakening uses it a lot). Copies only go into empty spots, and the pitch is shifted an octave when copying to or from Wave so it matches. Tip: use a soft instrument on the echo channel.",
+  fadeout: "Fades each selected note down to silence. Stepped re-strikes the note at a lower volume on each step (a Cxx set-volume per step, the usual tracker way), so you choose exactly how many steps it takes. Smooth sets the Game Boy's own volume envelope on the note so the hardware fades it continuously; the fade speed is picked to fit the note's length (the slowest setting fades over about 1.6 s). The Wave channel has no envelope, so it always fades in steps (and only has 4 volume levels). Notes keep their length unless you pick a longer one; a longer note stops before the next note on its channel. The fade steps are drawn as separate, darker notes after the original.",
   nextrev: "Each selected note leaves a softer copy of itself on the NEXT note in the line: the copy keeps this note's pitch but is placed after the following note (or under it, on another channel), so the old note hangs in the air like a reverb. On the same channel it plays when the next note ends (if there's a free row). On another channel it can start with the next note so both sound together. Copies only go into empty spots and never cut other notes. Pitch is shifted an octave to or from Wave so it matches.",
   arp: "Flips quickly between the note and two others (every 1/60 s) so one channel sounds like a chord. That's the classic chiptune trick. It fills every row the note is held, up to the end of its pattern. Effects share one slot per row, so rows that already have a different effect are skipped.",
   vib: "Wobbles the pitch while the note is held. A short delay before it starts sounds most natural, like a singer. It fills every row the note is held, up to the end of its pattern. Only pulse and wave notes can use it.",
@@ -4577,6 +4579,13 @@ function renderFxParams() {
     box.append(fxField("fxTarget", "Echo onto", sl([[0, "Duty 1"], [1, "Duty 2"], [2, "Wave"]], 1)));
     box.append(fxField("fxDelay", "Delay (rows)", sl([1, 2, 3, 4, 6, 8].map((v) => [v, v]), 3)));
     box.append(fxField("fxVol", "Echo volume", sl([[0.75, "75%"], [0.5, "50%"], [0.35, "35%"], [0.25, "25%"]], 0.5)));
+  } else if (t === "fadeout") {
+    const style = sl([["step", "Stepped (set number of steps)"], ["smooth", "Smooth (hardware envelope)"]], "step");
+    box.append(fxField("fxFStyle", "Style", style));
+    const steps = fxField("fxFSteps", "Steps", sl([2, 3, 4, 5, 6, 8, 12, 16].map((v) => [v, v]), 4));
+    box.append(steps);
+    box.append(fxField("fxFLen", "Note length", sl([[0, "Keep as it is"], [4, "4 rows longer"], [8, "8 rows longer"], [16, "16 rows longer (1 bar)"], [32, "32 rows longer"]], 0)));
+    style.addEventListener("change", () => { steps.style.display = style.value === "step" ? "" : "none"; });
   } else if (t === "nextrev") {
     box.append(fxField("fxTarget", "Reverb onto", sl([["same", "Same channel"], [0, "Duty 1"], [1, "Duty 2"], [2, "Wave"]], 1)));
     box.append(fxField("fxWhen", "Starts", sl([["after", "When the next note ends"], ["with", "With the next note (other channel)"]], "after")));
@@ -4612,12 +4621,12 @@ function noteVolume(ch, c) {
   return ch === 2 ? [0, 15, 8, 4][o.level & 3] : o.vol;
 }
 // Next "real" note (not one of our echoes) after row r
-function nextRealNote(arr, r) { for (let i = r + 1; i < arr.length; i++) if (arr[i] && arr[i].note != null && arr[i].tag !== "echo") return i; return arr.length; }
+function nextRealNote(arr, r) { for (let i = r + 1; i < arr.length; i++) if (arr[i] && arr[i].note != null && arr[i].tag !== "echo" && arr[i].tag !== "fade") return i; return arr.length; }
 function clearEchoes(arr, r) {
   for (let i = r + 1; i < arr.length; i++) {
     const c = arr[i];
     if (!c) continue;
-    if (c.tag === "echo") { arr[i] = c.wasCut ? CUT() : null; continue; }
+    if (c.tag === "echo" || c.tag === "fade") { arr[i] = c.wasCut ? CUT() : null; continue; }
     if (c.note != null) break;
   }
 }
@@ -4715,6 +4724,35 @@ $("fxApply").onclick = () => {
       const cut = findCut(M.cells[ch], r), next = nextRealNote(M.cells[ch], r);
       const end = (cut !== null ? cut : Math.min(next, T)) + d;
       if (end < T && !b[end]) b[end] = { ...CUT(), tag: "echo" };
+    }
+  } else if (t === "fadeout") {
+    const style = $("fxFStyle").value, wantSteps = +$("fxFSteps").value, ext = +$("fxFLen").value;
+    for (const [ch, r] of notes) {
+      const a = M.cells[ch], c = a[r]; if (!c || c.note == null) continue;
+      clearEchoes(a, r);                                      // re-applying replaces the old fade steps
+      const next = nextRealNote(a, r), cut = findCut(a, r);
+      let end = cut !== null ? cut : next < T ? next : Math.min(T, r + 16);   // a note ringing to the song's end fades over a bar
+      if (ext) { const want = Math.min(next, end + ext, T); if (want > end) { setNoteEnd(M.cells, ch, r, want); end = want; } }
+      else if (cut === null && next >= T) setNoteEnd(M.cells, ch, r, end);   // give a never-ending note a real end
+      const len = end - r, v0 = noteVolume(ch, c), o = instFor(ch, c.inst);
+      if (style === "smooth" && ch !== 2) {
+        // hardware fade: volume drops one level every pace/64 s, so pick the pace that reaches 0 at the note's end
+        if (c.fx != null && c.fx !== 12) { skipped++; continue; }
+        const secs = (len * M.speed) / 59.73, pace = Math.max(1, Math.min(7, Math.round((secs * 64) / Math.max(1, v0))));
+        a[r] = { ...c, fx: 12, fxp: (pace << 4) | Math.min(15, v0) };
+        placed++; continue;
+      }
+      // stepped: re-strike the note at v0 × (S-k)/S on S evenly spaced rows, then silence at the end
+      const S = Math.max(1, Math.min(wantSteps, len));
+      if (S < 2) { skipped++; continue; }
+      for (let k = 1; k < S; k++) {
+        const rr = r + Math.round((k * len) / S), v = Math.max(1, Math.round((v0 * (S - k)) / S));
+        if (rr >= end) break;
+        const ex = a[rr];
+        if (ex && (ex.note != null || isCut(ex))) { skipped++; continue; }
+        a[rr] = { note: c.note, inst: c.inst, fx: 12, fxp: ch === 2 ? cParam(ch, o, v) : v, tag: "fade" };   // envelope 0 = hold each step steady
+        placed++;
+      }
     }
   } else if (t === "nextrev") {
     const tv = $("fxTarget").value, when = $("fxWhen").value, d = +$("fxDelay").value, ratio = +$("fxVol").value, rlen = +$("fxRLen").value, soft = $("fxTone").value === "soft";
