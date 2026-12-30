@@ -13,4 +13,5 @@ contextBridge.exposeInMainWorld("froggyDesktop", {
   installUpdate: () => ipcRenderer.invoke("update:install"),
   openReleases: () => ipcRenderer.invoke("update:page"),
   onUpdate: (fn) => ipcRenderer.on("update:status", (_e, s) => fn(s)),
+  onMenu: (fn) => ipcRenderer.on("menu", (_e, what) => fn(what)),
 });

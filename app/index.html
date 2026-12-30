@@ -105,6 +105,31 @@ input[type=range]{accent-color:var(--accent)}
 #mEndChip button{padding:0 6px;font-size:11px}
 #fxBtn.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:600px){ header{flex-direction:column;align-items:flex-start} }
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
+.modal.hidden{display:none}
+.modalbox{background:#141a10;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.6);width:min(1100px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column}
+.modalhead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.modalhead h2{margin:0;font-size:18px}
+.modalbody{padding:12px 16px 18px;overflow:auto}
+.hkgroup{margin:14px 0 6px;font-size:14px;color:var(--accent)}
+.hktable{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:2px 18px}
+.hkrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0;border-bottom:1px solid #1f2818}
+.hklabel{font-size:13px}
+.hkkeys{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.hkslot{display:inline-block;min-width:74px;text-align:center;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#0d110a;font:600 12px system-ui;cursor:pointer}
+.hkslot.empty{color:#5d6b50;font-weight:400}
+.hkslot.capturing{border-color:#e0b44c;color:#e0b44c}
+.hkslot.fixed{cursor:default;color:#9aab88;font-weight:400}
+.hkclear{padding:0 6px;font-size:11px;line-height:18px}
+.hkbar{gap:8px;flex-wrap:wrap;align-items:center}
+.manwrap{display:flex;gap:16px;min-height:420px}
+.mantoc{display:flex;flex-direction:column;gap:4px;min-width:190px}
+.mantoc button{text-align:left}
+.mantoc button.on{border-color:var(--accent);color:var(--accent)}
+.mantext{flex:1;line-height:1.55;font-size:14px}
+.mantext h2{margin-top:0}
+.mantext li{margin-bottom:6px}
+kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#0d110a;font:600 12px system-ui}
 </style>
 </head>
 <body>
@@ -114,6 +139,7 @@ input[type=range]{accent-color:var(--accent)}
     <span class="pill"><span id="midiDot" class="dot"></span><span id="midiText">MIDI: checking…</span></span>
     <select id="midiSel" title="MIDI input"><option value="all">All MIDI inputs</option></select>
     <label class="inline">Vol <input id="master" type="range" min="0" max="100" value="60"></label>
+    <span id="webHelp" class="row" style="gap:6px"><button id="webManual" title="About & Manual (F1)">❓ Manual</button><button id="webHotkeys" title="See and change the hotkeys">⌨ Hotkeys</button></span>
     <span id="deskBar" class="row hidden" style="gap:6px">
       <span class="hint" id="deskVer"></span>
       <button id="deskUpdate" title="Check GitHub for a newer version of the Sound Lab">⟳ Check for update</button>
@@ -121,7 +147,6 @@ input[type=range]{accent-color:var(--accent)}
   </div>
 </header>
 <main>
-  <div class="hint" style="margin:0 0 8px">Hotkeys: <b>Space</b> play / pause · tap <b>Ctrl</b> record · tap <b>Shift</b> back to the start · hold <b>Space</b> and drag over the notes to pan</div>
   <div id="audioBanner" class="banner">Click anywhere (or press a key) to switch on audio. No MIDI keyboard? Play with your computer keys: <b>A W S E D F T G Y H U J K</b> (Z / X = octave down / up).</div>
 
   <div class="tabs">
@@ -217,7 +242,7 @@ input[type=range]{accent-color:var(--accent)}
           <label class="inline">Length <select id="mLen"><option value="1">1 row</option><option value="2" selected>2 rows</option><option value="4">4 rows</option><option value="8">8 rows</option><option value="16">16 rows</option></select></label>
         </div>
         <label class="inline" title="Grid that placing, moving and resizing notes snaps to">Snap <select id="mSnap"><option value="1" selected>1 row</option><option value="2">2 rows</option><option value="4">4 (beat)</option></select></label>
-        <div class="seg" title="Shift+wheel zooms · Ctrl+wheel scrolls right · Alt+wheel scrolls left · hold Space and drag to pan">
+        <div class="seg" title="Shift+wheel or Ctrl+Alt+wheel zooms · Ctrl+wheel scrolls right · Alt+wheel scrolls left · hold Space and drag to pan">
           <button id="zoomOut" title="Zoom out">−</button><span id="zoomLbl" class="zoomlbl">100%</span><button id="zoomIn" title="Zoom in">+</button><button id="zoomReset" title="Reset zoom (one page)">⟲</button><button id="zoomFit" title="Zoom out to see the whole song (up to 8 pages at once)">⤢ All pages</button>
         </div>
       </div>
@@ -240,6 +265,7 @@ input[type=range]{accent-color:var(--accent)}
               <option value="nextrev">Reverb on the next note (same channel or another)</option>
               <option value="fadeout">Fade out (to silence)</option>
               <option value="fadein">Fade in (from quiet)</option>
+              <option value="fadeinout">Fade in & out (swell)</option>
               <option value="arp">Arpeggio chord</option>
               <option value="vib">Vibrato</option>
             </select>
@@ -258,14 +284,7 @@ input[type=range]{accent-color:var(--accent)}
         <input id="mScrub" type="range" min="0" max="255" value="0" step="1" style="flex:1;min-width:0" aria-label="Song position">
         <span class="status" id="mScrubLbl" style="white-space:nowrap">P1 · 00</span>
       </div>
-      <div class="hint" style="margin-top:6px">
-        <b>Open a channel</b> (tabs above, or click a channel name) to see it as a piano roll with note names. With <b>✏️ Draw</b>, click to place a note and drag sideways to set its length. Drag a note's right edge to resize it, or drag notes to move them in time (left/right) and pitch (up/down). This works in All channels too.
-        With <b>⬚ Select</b> (or in All channels), <b>drag on empty space</b> to box-select. Shift adds to the selection. <b>Shift+wheel</b> zooms in and out, <b>Ctrl+wheel</b> scrolls right, <b>Alt+wheel</b> scrolls left (on into the next or previous page), and <b>holding Space and dragging</b> (or dragging with the middle mouse button) pans around, up/down and across pages. The plain mouse wheel just scrolls the page.
-        Note names match GB Studio and hUGETracker (middle C on a keyboard = C5). <b>← →</b> nudge 1 row, <b>Shift + ← →</b> nudge 1 bar (16 rows),
-        <b>↑ ↓</b> transpose a semitone, <b>Shift + ↑ ↓</b> an octave. <b>Right-click</b> selected notes to move or copy them to another channel. <b>Ctrl/Cmd + C</b> copies (or <b>X</b> cuts) the selected notes and shows a ghost that follows the mouse. Click anywhere to place a copy (up/down sets the pitch, a different lane or open channel pastes there). <b>Ctrl/Cmd + V</b> pastes again, <b>Esc</b> or right-click finishes. <b>Delete</b> removes the selection, <b>Ctrl/Cmd + A</b> selects the whole pattern, <b>Esc</b> clears, <b>Ctrl/Cmd + Z</b> undoes.
-        <b>Play position</b>: grab the ▼ on the PLAY strip just above the notes (or the playhead line itself) and drag to scrub through the song, hearing the notes as you go. Click anywhere on the strip to jump. The <b>scrub slider</b> below works too: drag to hear what's playing at any point. Play and Record start from the slider position.
-        Recording loops over the whole song so you can overdub.
-      </div>
+      <div class="hint" style="margin-top:6px">Help ▸ <b>About &amp; Manual</b> (F1) explains everything here; Edit ▸ <b>Hotkeys</b> lists and changes the keys.</div>
     </div>
 
     <div class="card">
@@ -342,7 +361,7 @@ input[type=range]{accent-color:var(--accent)}
           <label class="inline">Length <select id="sLen"><option value="2">2 frames</option><option value="4">4 frames</option><option value="6" selected>6 frames</option><option value="8">8 frames</option><option value="12">12 frames</option><option value="16">16 frames</option><option value="30">30 frames</option></select></label>
         </div>
         <label class="inline" title="Grid that placing, moving, resizing and the selection strip snap to">Snap <select id="sSnap"><option value="1" selected>1 frame</option><option value="2">2 frames</option><option value="3">3 frames</option><option value="6">6 frames (0.1 s)</option></select></label>
-        <div class="seg" title="Shift+wheel zooms · Ctrl+wheel scrolls right · Alt+wheel scrolls left · hold Space and drag to pan">
+        <div class="seg" title="Shift+wheel or Ctrl+Alt+wheel zooms · Ctrl+wheel scrolls right · Alt+wheel scrolls left · hold Space and drag to pan">
           <button id="sZoomOut" title="Zoom out">−</button><span id="sZoomLbl" class="zoomlbl">100%</span><button id="sZoomIn" title="Zoom in">+</button><button id="sZoomReset" title="Reset zoom (fit the whole effect)">⟲</button>
         </div>
       </div>
@@ -379,12 +398,7 @@ input[type=range]{accent-color:var(--accent)}
         <input id="sScrub" type="range" min="0" max="60" value="0" step="1" style="flex:1;min-width:0" aria-label="Effect position">
         <span class="status" id="sScrubLbl" style="white-space:nowrap">0 f · 0.00 s</span>
       </div>
-      <div class="hint" style="margin-top:6px">
-        <b>Recording:</b> <b>● Record total</b> runs the clock, so notes land where you play them in time. <b>● Record exact</b> has no clock: each note follows the last with no gaps, so only the notes are kept. <b>Click a channel name</b> (or a tab) to open it as a piano roll and record into it. Layer channels (e.g. Pulse 1 + Noise) for punchy hits.
-        <b>Editing</b> works like the music Pattern View. With <b>✏️ Draw</b>, click to place a note and drag sideways to set its length. Drag a note's right edge to resize it, or drag notes to move them in time and pitch. <b>Drag on empty space</b> to box-select (Shift adds). <b>← →</b> nudge 1 frame, <b>Shift + ← →</b> 6 frames, <b>↑ ↓</b> a semitone, <b>Shift + ↑ ↓</b> an octave. <b>Delete</b> removes, <b>Ctrl/Cmd + C / X / V</b> copy, cut and paste (a ghost follows the mouse; click to place), <b>Ctrl/Cmd + A</b> selects all, <b>Esc</b> clears, <b>Ctrl/Cmd + Z</b> undoes. <b>Right-click</b> for move/copy to channel, copy to a frame, cascade and select inverted.
-        <b>Shift+wheel</b> zooms, <b>Ctrl+wheel</b> scrolls right, <b>Alt+wheel</b> scrolls left, and <b>holding Space and dragging</b> pans.
-        <b>SELECT strip</b>: drag to select a stretch of time (drag the ▶ ◀ flags to adjust, click to clear). Play loops it, <b>⇄ Select inverted</b> flips it to everything else, and <b>✂ Trim else</b> keeps only the selection. <b>PLAY strip</b>: drag the ▼ (or the playhead line) to scrub; click to jump. The pitch-bend wheel is recorded frame by frame (drawn as a curve).
-      </div>
+      <div class="hint" style="margin-top:6px">Help ▸ <b>About &amp; Manual</b> (F1) ▸ Sound FX explains recording, editing and trimming effects.</div>
     </div>
 
     <div class="card">
@@ -1814,6 +1828,9 @@ function panRows(dir) {
 }
 roll.addEventListener("wheel", (e) => {
   const { x, y } = rollPos(e);
+  if ((e.ctrlKey || e.metaKey) && e.altKey) {                              // Ctrl + Alt + wheel = zoom (same as Shift + wheel)
+    e.preventDefault(); const d = e.deltaY || e.deltaX; if (d) zoomBy(d < 0 ? 1.25 : 0.8, x, y); return;
+  }
   if (e.ctrlKey || e.metaKey) { e.preventDefault(); panRows(1); return; }   // Ctrl + wheel = scroll right
   if (e.altKey) { e.preventDefault(); panRows(-1); return; }                 // Alt + wheel  = scroll left
   if (e.shiftKey) {                                                          // Shift + wheel = zoom
@@ -2152,6 +2169,11 @@ ctxMenu.addEventListener("click", (e) => {
   else if (fn === "cut") copySelection(true);
   else if (fn === "del") deleteSelected();
   else if (fn === "chdel") clearChannelNotes(arg === "all" ? "all" : +arg, false);
+  else if (fn === "chcascade") {
+    const chans = arg === "all" ? [0, 1, 2, 3] : [+arg];
+    selection = new Set(); for (const ch of chans) for (const q of channelNotes(M.cells[ch])) selection.add(selKey(ch, q.row));
+    drawRoll(); ctxMenu.classList.remove("hidden"); showCtxForm("cascade"); return;
+  }
   else if (fn === "chdelpage") clearChannelNotes(arg === "all" ? "all" : +arg, true);
 });
 /** Delete every note on a channel ("all" = every channel), in the whole song or just the page in view. Undo restores. */
@@ -2181,7 +2203,9 @@ function showChannelMenu(which, cx, cy) {
   const dot = which === "all" ? "" : `<span class="ctxdot" style="background:${CH_COLORS[which]}"></span>`;
   ctxMenu.innerHTML = `<div class="ctxhead">${dot}${which === "all" ? "All channels" : CH_NAMES[which]}</div>
     <button class="ctxitem" data-fn="chdel:${which}" ${all ? "" : "disabled"} title="Delete every note on ${label} in the whole song (Ctrl+Z undoes)">🗑 Delete all (${all} note${all === 1 ? "" : "s"})</button>
-    <button class="ctxitem" data-fn="chdelpage:${which}" ${pg ? "" : "disabled"} title="Delete only the notes that start on the page in view">🗑 Delete all on page ${M.viewPat + 1} (${pg})</button>`;
+    <button class="ctxitem" data-fn="chdelpage:${which}" ${pg ? "" : "disabled"} title="Delete only the notes that start on the page in view">🗑 Delete all on page ${M.viewPat + 1} (${pg})</button>
+    <div class="ctxsep"></div>
+    <button class="ctxitem" data-fn="chcascade:${which}" ${all ? "" : "disabled"} title="Move and/or lengthen every note on ${label}">⇉ Cascade all notes…</button>`;
   ctxMenu.classList.remove("hidden");
   const r = ctxMenu.getBoundingClientRect();
   ctxMenu.style.left = Math.min(cx, window.innerWidth - r.width - 8) + "px";
@@ -2198,10 +2222,10 @@ function selectedNoteItems() {
 }
 /** Place notes (same channels) at new rows. `rowOf(item, i)` gives each note's new start row.
  *  keepOriginals: true = copy, false = move. Adds pages if needed. Refuses if anything would overlap. */
-function placeNotesAt(items, rowOf, keepOriginals, verb) {
+function placeNotesAt(items, rowOf, keepOriginals, verb, addLen) {
   const T0 = totalRows();
   const placed = items.map((it, i) => {
-    const r = rowOf(it, i), len = Math.max(1, (it.n.end >= T0 && it.n.cut === null ? Math.min(16, T0 - it.n.row) : it.n.end - it.n.row));
+    const r = rowOf(it, i), len = Math.max(1, (it.n.end >= T0 && it.n.cut === null ? Math.min(16, T0 - it.n.row) : it.n.end - it.n.row)) + (addLen || 0);
     return { ch: it.ch, src: it.n.row, row: r, end: r + len, cell: { ...it.n.cell }, fx: it.n.fx.map(([o, c]) => [o, { ...c }]), cutCell: it.n.cutCell ? { ...it.n.cutCell } : null };
   });
   if (placed.some((p) => p.row < 0)) { rollMsg(`Can't ${verb} there: some notes would land before the start of the song.`); return false; }
@@ -2274,17 +2298,43 @@ function setNotesVolume(v) {
   drawRoll();
   rollMsg(done ? `${v == null ? "Back to the instrument's volume" : `Volume ${v}/15`} on ${done} note${done > 1 ? "s" : ""}${skipped ? ` (${skipped} skipped: an arpeggio or vibrato is on that row)` : ""}. Ctrl/Cmd+Z undoes.` : "Couldn't change those notes: each already has another effect on its first row.");
 }
-function cascadeNotes(by, stagger) {
-  const items = selectedNoteItems(); if (!items.length) { rollMsg("Select some notes first."); return; }
-  by = by | 0; if (!by) return;
-  // stagger: the 1st note moves by N, the 2nd by 2N, ... (notes starting together move together)
-  const starts = [...new Set(items.map((it) => it.n.row))];
-  const placed = placeNotesAt(items, (it) => it.n.row + (stagger ? by * (starts.indexOf(it.n.row) + 1) : by), false, "move");
+/** Insert n empty rows at row `at` on every channel, pushing everything after it later (the song gets n rows longer).
+ *  A note-off sitting exactly at `at` stays put (that note already ended). Returns false if the song would be too long. */
+function insertRows(at, n) {
+  const T = totalRows(), songLen = songEndRow() + 1;
+  if (n <= 0) return true;
+  if (songLen + n > MAX_PAGES * 64) return false;
+  for (let ch = 0; ch < 4; ch++) {
+    const a = M.cells[ch], i = isCut(a[at]) ? at + 1 : at;
+    a.splice(Math.min(i, a.length), 0, ...new Array(n).fill(null));
+  }
+  const newLen = songLen + n;
+  M.patterns = Math.max(M.patterns, Math.ceil(newLen / 64)); $("mPats").value = M.patterns; resizeCells();
+  for (let ch = 0; ch < 4; ch++) M.cells[ch].length = totalRows();   // drop the empty tail that slid past the last page
+  M.loopEnd = newLen % 64 || newLen < totalRows() ? newLen - 1 : null;
+  if (M.loopEnd === totalRows() - 1) M.loopEnd = null;
+  if (M.region) { if (M.region.s >= at) M.region.s += n; if (M.region.e > at) M.region.e += n; M.region.e = Math.min(M.region.e, totalRows()); }
+  void T; return true;
+}
+function cascadeNotes(by, stagger, addLen, scope) {
+  let items = selectedNoteItems(); if (!items.length) { rollMsg("Select some notes first."); return; }
+  if (scope === "channels") {   // every note on the channels the selection touches
+    const chans = new Set(items.map((it) => it.ch)); items = [];
+    for (const ch of chans) for (const n of channelNotes(M.cells[ch])) items.push({ ch, n });
+    items.sort((a, b) => a.n.row - b.n.row || a.ch - b.ch);
+  }
+  by = by | 0; addLen = Math.max(0, addLen | 0); if (!by && !addLen) return;
+  // stagger: the 1st note moves by N, the 2nd by 2N, ... (notes starting together move together).
+  // longer notes: each note grows by L rows and every later note moves L more, so nothing overlaps (a time-stretch).
+  const starts = [...new Set(items.map((it) => it.n.row))].sort((a, b) => a - b);
+  const k = (it) => starts.indexOf(it.n.row);
+  const placed = placeNotesAt(items, (it) => it.n.row + (stagger ? by * (k(it) + 1) : by) + addLen * k(it), false, "move", addLen);
   if (!placed) return;
   const first = Math.min(...placed.map((p) => p.row));
   if (Math.floor(first / 64) !== M.viewPat && !placed.some((p) => Math.floor(p.row / 64) === M.viewPat)) { ensureVisible(first, 4); $("mFollow").checked = false; renderPatBtns(); }
   drawRoll();
-  rollMsg(`Moved ${placed.length} note${placed.length > 1 ? "s" : ""} ${by > 0 ? "later" : "earlier"} by ${stagger ? `${Math.abs(by)}, ${Math.abs(by) * 2}, ${Math.abs(by) * 3}… rows` : `${Math.abs(by)} row${Math.abs(by) > 1 ? "s" : ""}`}. Ctrl/Cmd+Z undoes.`);
+  const mv = by ? `moved ${by > 0 ? "later" : "earlier"} by ${stagger ? `${Math.abs(by)}, ${Math.abs(by) * 2}, ${Math.abs(by) * 3}… rows` : `${Math.abs(by)} row${Math.abs(by) > 1 ? "s" : ""}`}` : "";
+  rollMsg(`${placed.length} note${placed.length > 1 ? "s" : ""} ${[mv, addLen ? `each ${addLen} row${addLen > 1 ? "s" : ""} longer (later notes moved back to make room)` : ""].filter(Boolean).join(", ")}. Ctrl/Cmd+Z undoes.`);
 }
 function showCtxForm(kind) {
   const items = selectedNoteItems(), firstRow = items.length ? items[0].n.row % 64 : 0;
@@ -2330,7 +2380,9 @@ function showCtxForm(kind) {
     ctxMenu.innerHTML = `<div class="ctxhead">Cascade: move ${items.length} note${items.length > 1 ? "s" : ""} along the timeline</div>
       <div class="ctxform"><label>Move later by (rows; negative = earlier) <input id="cfBy" type="number" min="-256" max="256" value="4"></label>
       <label>How <select id="cfMode"><option value="all">All notes by the same amount</option><option value="stagger">Stagger: each next note moves N more</option></select></label>
-      <div class="hint">4 rows = one beat, 16 rows = one bar. New pages are added if notes run past the end.</div>
+      <label>Also make each note longer by (rows) <input id="cfLen" type="number" min="0" max="64" value="0"></label>
+      <label>Notes <select id="cfScope"><option value="sel">The ${items.length} selected note${items.length > 1 ? "s" : ""}</option><option value="channels">Every note on ${[...new Set(items.map((it) => CH_NAMES[it.ch]))].join(", ")}</option></select></label>
+      <div class="hint">4 rows = one beat, 16 rows = one bar. "Longer" stretches the passage: each note grows and every later note moves back by the same amount, so nothing overlaps. New pages are added if notes run past the end. Use 0 rows to move by length only.</div>
       <div class="row"><button class="ctxitem ctxback" data-form="back">◀ Back</button><button class="primary" data-form="cascade">Apply</button></div></div>`;
   }
   const f = ctxMenu.querySelector("input"); if (f) { f.focus(); f.select(); }
@@ -2341,7 +2393,7 @@ ctxMenu.addEventListener("click", (e) => {
   const k = b.dataset.form;
   if (k === "back") { showCtxMenu(parseFloat(ctxMenu.style.left), parseFloat(ctxMenu.style.top)); return; }
   if (k === "page") { const pg = $("cfPage").value, row = clampInt($("cfRow").value, 0, 63, 0); hideCtxMenu(); copyToPage(pg, row); }
-  if (k === "cascade") { const by = clampInt($("cfBy").value, -256, 256, 4), st = $("cfMode").value === "stagger"; hideCtxMenu(); cascadeNotes(by, st); }
+  if (k === "cascade") { const by = clampInt($("cfBy").value, -256, 256, 4), st = $("cfMode").value === "stagger", ln = clampInt($("cfLen").value, 0, 64, 0), sc = $("cfScope").value; hideCtxMenu(); cascadeNotes(by, st, ln, sc); }
   if (k === "vol") { const v = clampInt($("cfVol").value, 1, 15, 12); hideCtxMenu(); setNotesVolume(v); }
   if (k === "inst") { const t = b.dataset.itype, i = +b.dataset.iidx; hideCtxMenu(); setNotesInstrument(t, i); }
   if (k === "voldef") { hideCtxMenu(); setNotesVolume(null); }
@@ -2445,7 +2497,7 @@ function hotkeyPlay() {
   else { if (SX.recording) sfxStop(); else $("sPlay").click(); }
 }
 document.addEventListener("keydown", (e) => {
-  if (e.code !== "Space" || typingText(e)) return;
+  if (e.code !== "Space" || typingText(e) || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (e.repeat || spaceHeld) return;
   spaceHeld = true; spacePanned = false;
@@ -2459,7 +2511,7 @@ document.addEventListener("keyup", (e) => {
   if (drag && drag.mode === "pan") endDrag();
   if (typeof sfxDrag !== "undefined" && sfxDrag && sfxDrag.mode === "pan") sfxEndDrag();
   roll.style.cursor = "crosshair"; if (typeof sfxCanvas !== "undefined") sfxCanvas.style.cursor = "crosshair";
-  if (!panned && !typingText(e)) hotkeyPlay();
+  if (!panned && !typingText(e)) hkRunCombo("Space");
 }, true);
 // Tap Ctrl (alone) = record on/off. Tap Shift (alone) = back to the start. A tap only counts when no other key,
 // click or wheel happened while it was held, so Ctrl+C, Shift+click, Shift+wheel and the rest work as before.
@@ -2472,15 +2524,10 @@ window.addEventListener("pointerdown", () => { modTap.used = true; }, true);
 window.addEventListener("wheel", () => { modTap.used = true; }, { capture: true, passive: true });
 document.addEventListener("keyup", (e) => {
   if (e.key !== modTap.key) return;
-  const ok = !modTap.used && performance.now() - modTap.t < 500 && !typingText(e);
+  const ok = !modTap.used && performance.now() - modTap.t < 500 && !typingText(e) && !hkCapture && !hkModalOpen();
   modTap.key = null;
   if (!ok) return;
-  if (e.key === "Control") {
-    if (curTab === "music") $("mRec").click();
-    else if (SX.recording) sfxStop(); else sfxRecord("total");
-  } else {
-    if (curTab === "music") $("mTstart").click(); else $("sTstart").click();
-  }
+  hkRunCombo(e.key === "Control" ? "Tap:Ctrl" : "Tap:Shift");
 }, true);
 window.addEventListener("blur", () => { spaceHeld = false; modTap.key = null; });
 function panTo(drag, e) {
@@ -2505,29 +2552,7 @@ $("zoomReset").onclick = zoomReset;
 $("zoomFit").onclick = zoomFit;
 
 // Editing keys (handled before the computer-keyboard piano)
-function editKeys(e) {
-  if (e.target.closest && e.target.closest("input,select,textarea")) return false;
-  if (curTab === "sfx") return sfxEditKeys(e);
-  const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.key.toLowerCase() === "z") { undo(); return true; }
-  if (mod && e.key.toLowerCase() === "c") { copySelection(false); return true; }
-  if (mod && e.key.toLowerCase() === "x") { copySelection(true); return true; }
-  if (mod && e.key.toLowerCase() === "v") { if (noteClip) setPasteMode(true); else rollMsg("Nothing copied yet: select notes and press Ctrl+C."); return true; }
-  if (e.key === "Escape" && pasteMode) { setPasteMode(false); return true; }
-  if (mod && e.key.toLowerCase() === "a") {
-    const base = M.viewPat * 64; selection.clear();
-    for (let ch = 0; ch < 4; ch++) for (let r = 0; r < 64; r++) { const c = M.cells[ch][base + r]; if (c && c.note != null) selection.add(selKey(ch, base + r)); }
-    drawRoll(); return true;
-  }
-  if (e.key === "Escape" && selection.size) { selection.clear(); drawRoll(); return true; }
-  if (!selection.size) return false;
-  if (e.key === "Delete" || e.key === "Backspace") { deleteSelected(); return true; }
-  if (e.key === "ArrowLeft") { applyMove(e.shiftKey ? -16 : -1, 0); return true; }
-  if (e.key === "ArrowRight") { applyMove(e.shiftKey ? 16 : 1, 0); return true; }
-  if (e.key === "ArrowUp") { applyMove(0, e.shiftKey ? 12 : 1); return true; }
-  if (e.key === "ArrowDown") { applyMove(0, e.shiftKey ? -12 : -1); return true; }
-  return false;
-}
+function editKeys(e) { return false; }   // editing keys are hotkey actions now (see "Hotkeys")
 // ---------------- Pages (patterns): strip, selection, drag-to-move, clone/cut/copy/paste ----------------
 const MAX_PAGES = 64;
 M.patSel = new Set([0]);
@@ -2912,11 +2937,7 @@ $("fCheck").onclick = () => showSongWarnings(false, true);
 $("mExport").onclick = () => saveUGE(false);
 $("fSaveUge").onclick = () => saveUGE(false);
 $("fSaveUgeAs").onclick = () => saveUGE(true);
-document.addEventListener("keydown", (e) => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "s" || curTab !== "music") return;
-  e.preventDefault(); e.stopImmediatePropagation();
-  saveUGE(e.shiftKey);
-}, true);
+
 
 // ---------------- Instrument editor (music) ----------------
 function field(labelText, el) { const l = document.createElement("label"); l.append(labelText, el); return l; }
@@ -3970,6 +3991,7 @@ sfxCanvas.addEventListener("pointercancel", sfxEndDrag);
 // Mouse wheel: plain wheel scrolls the page. Shift+wheel zooms, Ctrl+wheel scrolls right, Alt+wheel scrolls left.
 sfxCanvas.addEventListener("wheel", (e) => {
   const { x, y } = sfxPos(e);
+  if ((e.ctrlKey || e.metaKey) && e.altKey) { e.preventDefault(); const d = e.deltaY || e.deltaX; if (d) sfxZoomBy(d < 0 ? 1.25 : 0.8, x, y); return; }   // Ctrl + Alt + wheel = zoom
   if (e.ctrlKey || e.metaKey) { e.preventDefault(); sfxPan(1); return; }
   if (e.altKey) { e.preventDefault(); sfxPan(-1); return; }
   if (e.shiftKey) { e.preventDefault(); const d = e.deltaY || e.deltaX; if (d) sfxZoomBy(d < 0 ? 1.25 : 0.8, x, y); }
@@ -4581,6 +4603,7 @@ const FX_HELP = {
   cascade: "After each note, a softer copy of the note that came BEFORE it plays, so the melody trails behind itself like a gentle reverb. With more than 1 echo, the notes before that follow too, each one quieter (note, previous, the one before that…). Style, Fade, Echo sound and Echo tail work like Echo. The first note has nothing before it, unless you tick 'First note echoes itself'. Echoes only fill free rows before the channel's next note.",
   xecho: "Copies the notes onto another channel, a few rows later and quieter. This is the classic Game Boy reverb (Link's Awakening uses it a lot). Copies only go into empty spots, and the pitch is shifted an octave when copying to or from Wave so it matches. Tip: use a soft instrument on the echo channel.",
   fadeout: "Fades each selected note down to silence. Stepped re-strikes the note at a lower volume on each step (a Cxx set-volume per step, the usual tracker way), so you choose exactly how many steps it takes. Smooth sets the Game Boy's own volume envelope on the note so the hardware fades it continuously; the fade speed is picked to fit the note's length (the slowest setting fades over about 1.6 s). The Wave channel has no envelope, so it always fades in steps (and only has 4 volume levels). Notes keep their length unless you pick a longer one; a longer note stops before the next note on its channel. The fade steps are drawn as separate, darker notes after the original.",
+  fadeinout: "Fades each selected note in and then back out: it swells up to its normal volume over the first half and fades to silence over the second half. Stepped uses the number of steps for each half. Smooth rises with the Game Boy's envelope, then re-strikes at the halfway point and fades down. Pick a longer note for a slower swell; tick 'Push later notes back' so the extra length doesn't cut anything, which moves everything after the note (on every channel) back by the same amount.",
   fadein: "The reverse of Fade out: each selected note starts quiet and swells up to its normal volume. Stepped starts the note at a low volume and re-strikes it louder on each step (a Cxx set-volume per step), reaching full volume on the last step, so you choose exactly how many steps it takes. Smooth starts the note silent and uses the Game Boy's own volume envelope to rise continuously; the hardware always rises to the top volume (15), and the speed is picked to fit the note's length (the slowest setting takes about 1.6 s). The Wave channel has no envelope, so it always uses steps (and only has 4 levels). Notes keep their length unless you pick a longer one; a longer note stops before the next note on its channel.",
   nextrev: "Each selected note leaves a softer copy of itself on the NEXT note in the line: the copy keeps this note's pitch but is placed after the following note (or under it, on another channel), so the old note hangs in the air like a reverb. On the same channel it plays when the next note ends (if there's a free row). On another channel it can start with the next note so both sound together. Copies only go into empty spots and never cut other notes. Pitch is shifted an octave to or from Wave so it matches.",
   arp: "Flips quickly between the note and two others (every 1/60 s) so one channel sounds like a chord. That's the classic chiptune trick. It fills every row the note is held, up to the end of its pattern. Effects share one slot per row, so rows that already have a different effect are skipped.",
@@ -4619,12 +4642,20 @@ function renderFxParams() {
     box.append(fxField("fxTarget", "Echo onto", sl([[0, "Duty 1"], [1, "Duty 2"], [2, "Wave"]], 1)));
     box.append(fxField("fxDelay", "Delay (rows)", sl([1, 2, 3, 4, 6, 8].map((v) => [v, v]), 3)));
     box.append(fxField("fxVol", "Echo volume", sl([[0.75, "75%"], [0.5, "50%"], [0.35, "35%"], [0.25, "25%"]], 0.5)));
-  } else if (t === "fadeout" || t === "fadein") {
+  } else if (t === "fadeout" || t === "fadein" || t === "fadeinout") {
     const style = sl([["step", "Stepped (set number of steps)"], ["smooth", "Smooth (hardware envelope)"]], "step");
     box.append(fxField("fxFStyle", "Style", style));
     const steps = fxField("fxFSteps", "Steps", sl([2, 3, 4, 5, 6, 8, 12, 16].map((v) => [v, v]), 4));
     box.append(steps);
-    box.append(fxField("fxFLen", "Note length", sl([[0, "Keep as it is"], [4, "4 rows longer"], [8, "8 rows longer"], [16, "16 rows longer (1 bar)"], [32, "32 rows longer"]], 0)));
+    const lenSel = sl([[0, "Keep as it is"], [4, "4 rows longer"], [8, "8 rows longer"], [16, "16 rows longer (1 bar)"], [32, "32 rows longer"]], 0);
+    box.append(fxField("fxFLen", "Note length", lenSel));
+    const push = document.createElement("label"); push.className = "inline";
+    push.innerHTML = '<input id="fxFPush" type="checkbox"> Push later notes back to make room (all channels)';
+    push.title = "Without this, a longer note stops where the next note on its channel starts. With it, everything after the note moves back by the extra length, so the note gets its full length and nothing is cut.";
+    box.append(push);
+    const syncPush = () => { push.style.display = +lenSel.value ? "" : "none"; };
+    lenSel.addEventListener("change", syncPush); syncPush();
+    if (t === "fadeinout") steps.firstChild.textContent = "Steps (each way)";
     style.addEventListener("change", () => { steps.style.display = style.value === "step" ? "" : "none"; });
   } else if (t === "nextrev") {
     box.append(fxField("fxTarget", "Reverb onto", sl([["same", "Same channel"], [0, "Duty 1"], [1, "Duty 2"], [2, "Wave"]], 1)));
@@ -4773,56 +4804,69 @@ $("fxApply").onclick = () => {
       const end = (cut !== null ? cut : Math.min(next, T)) + d;
       if (end < T && !b[end]) b[end] = { ...CUT(), tag: "echo" };
     }
-  } else if (t === "fadeout" || t === "fadein") {
-    const up = t === "fadein", style = $("fxFStyle").value, wantSteps = +$("fxFSteps").value, ext = +$("fxFLen").value;
+  } else if (t === "fadeout" || t === "fadein" || t === "fadeinout") {
+    const both = t === "fadeinout", up = t === "fadein", style = $("fxFStyle").value, wantSteps = +$("fxFSteps").value, ext = +$("fxFLen").value;
+    const push = ext > 0 && $("fxFPush") && $("fxFPush").checked;
     // the GB envelope speed actually used is our pace OR'd with the instrument's (hUGEDriver's Cxy keeps the instrument's low bits)
     const bestPace = (target, instPace) => { let best = 1, err = 1e9; for (let q = 1; q <= 7; q++) { const e = Math.abs((q | instPace) - target); if (e < err) { err = e; best = q; } } return best; };
-    for (const [ch, r] of notes) {
+    const secsOf = (rows) => (rows * M.speed) / 59.73;
+    // pushing later notes back inserts time, so work from the last note to the first (earlier positions stay valid)
+    const order = notes.slice().sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    let tooLong = false;
+    for (const [ch, r] of order) {
       const a = M.cells[ch]; if (!a[r] || a[r].note == null) continue;
       const vBase = fadeBaseVol(ch, a, r);
       clearEchoes(a, r);                                      // re-applying replaces the old fade steps
+      let TT = totalRows();
       const c = a[r], next = nextRealNote(a, r), cut = findCut(a, r);
-      let end = cut !== null ? cut : next < T ? next : Math.min(T, r + 16);   // a note ringing to the song's end fades over a bar
-      if (ext) { const want = Math.min(next, end + ext, T); if (want > end) { setNoteEnd(M.cells, ch, r, want); end = want; } }
-      else if (cut === null && next >= T) setNoteEnd(M.cells, ch, r, end);   // give a never-ending note a real end
+      let end = cut !== null ? cut : next < TT ? next : Math.min(TT, r + 16);   // a note ringing to the song's end fades over a bar
+      if (push) {
+        if (!insertRows(end, ext)) { tooLong = true; skipped++; continue; }
+        TT = totalRows(); setNoteEnd(M.cells, ch, r, end + ext); end += ext;
+      } else if (ext) { const want = Math.min(next, end + ext, TT); if (want > end) { setNoteEnd(M.cells, ch, r, want); end = want; } }
+      else if (cut === null && next >= TT) setNoteEnd(M.cells, ch, r, end);   // give a never-ending note a real end
       const len = end - r, v0 = vBase, o = instFor(ch, c.inst), instPace = o ? o.pace & 7 : 0;
-      const secs = (len * M.speed) / 59.73;
-      // smooth = hardware envelope (pulse and noise only; Wave has none). Fade out can't work on an instrument that already swells up.
-      if (style === "smooth" && ch !== 2 && (up || !(o && o.envUp))) {
-        if (c.fx != null && c.fx !== 12) { skipped++; continue; }
-        if (up) {
-          // start silent and rise one level every pace/64 s up to 15
-          const pace = bestPace((secs * 64) / 15, instPace);
-          a[r] = { ...c, fx: 12, fxp: ((8 | pace) << 4) | 0 };
+      const fxpFor = (v) => (ch === 2 ? cParam(ch, o, v) : v);   // envelope 0 = hold each step steady
+      const strike = (rr, v, raw) => {
+        if (rr <= r || rr >= end) return false;
+        const ex = a[rr];
+        if (ex && (ex.note != null || isCut(ex))) { skipped++; return false; }
+        a[rr] = { note: c.note, inst: c.inst, fx: 12, fxp: raw != null ? raw : fxpFor(v), tag: "fade" }; placed++; return true;
+      };
+      const setNoteRow = (fxp) => { a[r] = { ...a[r], fx: 12, fxp }; placed++; };
+      const smoothOK = style === "smooth" && ch !== 2;
+      if ((up || both) && c.fx != null && c.fx !== 12) { skipped++; continue; }   // the start of the fade goes on the note itself
+      if (both) {
+        const half = Math.max(1, Math.floor(len / 2)), len2 = len - half;
+        if (len < 2) { skipped++; continue; }
+        if (smoothOK && !(o && o.envUp)) {
+          setNoteRow(((8 | bestPace((secsOf(half) * 64) / 15, instPace)) << 4) | 0);                 // rise from silence
+          strike(r + half, 0, (bestPace((secsOf(len2) * 64) / Math.max(1, v0), instPace) << 4) | Math.min(15, v0)); // then fall
         } else {
-          // drop one level every pace/64 s from the note's volume to 0
-          const pace = bestPace((secs * 64) / Math.max(1, v0), instPace);
-          a[r] = { ...c, fx: 12, fxp: (pace << 4) | Math.min(15, v0) };
+          const S1 = Math.max(1, Math.min(wantSteps, half)), S2 = Math.max(1, Math.min(wantSteps, len2));
+          setNoteRow(fxpFor(Math.max(1, Math.round(v0 / S1))));
+          for (let k = 1; k < S1; k++) strike(r + Math.round((k * half) / S1), Math.max(1, Math.round((v0 * (k + 1)) / S1)));
+          for (let j = 0; j < S2; j++) strike(r + half + Math.round((j * len2) / S2), Math.max(1, Math.round((v0 * (S2 - j)) / (S2 + 1))));
         }
-        placed++; continue;
+        continue;
+      }
+      // smooth = hardware envelope (pulse and noise only; Wave has none). Fade out can't work on an instrument that already swells up.
+      if (smoothOK && (up || !(o && o.envUp))) {
+        if (c.fx != null && c.fx !== 12) { skipped++; continue; }
+        if (up) setNoteRow(((8 | bestPace((secsOf(len) * 64) / 15, instPace)) << 4) | 0);           // start silent, rise to 15
+        else setNoteRow((bestPace((secsOf(len) * 64) / Math.max(1, v0), instPace) << 4) | Math.min(15, v0)); // fall to 0
+        continue;
       }
       // stepped: S evenly spaced strikes. Fade out: v0 × (S-k)/S, then silence. Fade in: v0 × (k+1)/S, ending at full volume.
       const S = Math.max(1, Math.min(wantSteps, len));
       if (S < 2) { skipped++; continue; }
       const volAt = (k) => Math.max(1, Math.round(up ? (v0 * (k + 1)) / S : (v0 * (S - k)) / S));
-      const fxpFor = (v) => (ch === 2 ? cParam(ch, o, v) : v);   // envelope 0 = hold each step steady
-      if (up) {
-        if (c.fx != null && c.fx !== 12) { skipped++; continue; }  // the first (quietest) step goes on the note itself
-        a[r] = { ...c, fx: 12, fxp: fxpFor(volAt(0)) }; placed++;
-      }
-      else if (c.fx === 12) {
-        // fade out starts from the note's own volume (undo a smooth fade-in that starts silent)
-        a[r] = ch !== 2 && (c.fxp >> 7) & 1 && !(c.fxp & 15) ? { ...c, fx: null, fxp: 0 } : { ...c, fxp: ch === 2 ? v0 : (c.fxp & 0xf0) | v0 };
-      }
-      for (let k = 1; k < S; k++) {
-        const rr = r + Math.round((k * len) / S);
-        if (rr >= end) break;
-        const ex = a[rr];
-        if (ex && (ex.note != null || isCut(ex))) { skipped++; continue; }
-        a[rr] = { note: c.note, inst: c.inst, fx: 12, fxp: fxpFor(volAt(k)), tag: "fade" };
-        placed++;
-      }
+      if (up) setNoteRow(fxpFor(volAt(0)));
+      else if (c.fx === 12) a[r] = ch !== 2 && (c.fxp >> 7) & 1 && !(c.fxp & 15) ? { ...c, fx: null, fxp: 0 } : { ...c, fxp: ch === 2 ? v0 : (c.fxp & 0xf0) | v0 };
+      for (let k = 1; k < S; k++) strike(r + Math.round((k * len) / S), volAt(k));
     }
+    if (push) { renderPatBtns(true); updateEndChip(); updateRegionUI(); }
+    if (tooLong) rollMsg(`Some notes weren't lengthened: the song would need more than ${MAX_PAGES} pages.`);
   } else if (t === "nextrev") {
     const tv = $("fxTarget").value, when = $("fxWhen").value, d = +$("fxDelay").value, ratio = +$("fxVol").value, rlen = +$("fxRLen").value, soft = $("fxTone").value === "soft";
     const before = [0, 1, 2, 3].map((ch) => M.cells[ch].slice());   // decide "next note" from the song as it was
@@ -5018,11 +5062,367 @@ restoreAutosave(); sfxRestore(); updateSfxScrub(); updateSfxInfo();
 window.addEventListener("resize", () => { drawRoll(); drawSfx(); });
 window.__lab = { SV, SLEFT, getSfxBars: () => sfxBars, sfxNormalize, V, LEFT, getApu: () => apu, getBars: () => bars, getDrag: () => drag, M, SX, inst, sfxSel, renderSfx, applySfx, sfxToJSON, getSel: () => [...selection], songToJSON, applySong, noteOn, noteOff, transportStart, transportStop, setTab, sfxStop, Core };
 
+
+// ---- the manual (shown in Help ▸ About & Manual). {key:id} shows the current hotkey for an action.
+const MANUAL = [
+  ["About", () => `
+    <p><b>Froggy MIDI Sound Lab</b> turns a MIDI keyboard (or your computer keyboard) into Game Boy music and sound effects for <b>GB Studio</b>.</p>
+    <ul>
+      <li><b>Music</b> is saved as a hUGETracker <code>.uge</code> song: put it in your project's <code>assets/music</code> folder and use <i>Play Music Track</i>.</li>
+      <li><b>Sound FX</b> are saved as <code>.vgm</code> files: put them in <code>assets/sounds</code> and use <i>Play Sound Effect</i>.</li>
+      <li>Everything you hear here is an emulation of the real Game Boy sound chip, using the same rules GB Studio's music driver (hUGEDriver) follows, so it sounds the same in game.</li>
+    </ul>
+    <h3>Quick start</h3>
+    <ol>
+      <li>Plug in a MIDI keyboard (or use the computer keys <kbd>A W S E D F T G…</kbd>; <kbd>Z</kbd>/<kbd>X</kbd> change octave).</li>
+      <li>Pick a channel in <b>Record into</b>, press {key:record} or ● <b>Record</b>, and play.</li>
+      <li>Edit the notes in the Pattern View, add ✨ <b>Effects</b>, and tune the <b>Instruments</b>.</li>
+      <li>Press {key:saveUge} to save the <code>.uge</code> straight into GB Studio's music folder.</li>
+    </ol>
+    <p class="hint">${$("deskVer") && $("deskVer").textContent ? "Version " + $("deskVer").textContent + ". " : ""}Your work autosaves on this computer. Updates arrive through the button in the top-right corner of the desktop app.</p>`],
+  ["Recording music", () => `
+    <ul>
+      <li><b>Record into</b>: <i>Auto</i> spreads chords over Duty 1 → Duty 2 → Wave; or pick one channel; or <i>By MIDI channel</i> (MIDI channels 1–4 → GB channels 1–4).</li>
+      <li><b>Quantize</b> snaps what you play to every row, 2 rows or a beat (4 rows). <b>Speed</b> is ticks per row (lower = faster).</li>
+      <li><b>Metronome</b> and <b>1-bar count-in</b> help you keep time. <b>Loop recording (overdub)</b> records over the existing pages instead of adding new ones.</li>
+      <li><b>Velocity → volume</b> writes how hard you hit each key as the note's volume (on every channel, including Wave).</li>
+      <li>Hotkeys: {key:play} play / pause, {key:record} record, {key:toStart} back to the start.</li>
+      <li>When you're not recording, the note you play is shown on screen so you can find it.</li>
+    </ul>`],
+  ["Editing notes", () => `
+    <ul>
+      <li><b>Open a channel</b> (the tabs above the notes, or click a channel name) to see it as a piano roll with note names. Note names match GB Studio and hUGETracker (middle C on a keyboard = C5). The other melodic channels show faintly behind it for reference.</li>
+      <li>With ✏️ <b>Draw</b>: click to place a note and drag sideways to set its length. Drag a note's right edge to resize it. Drag notes to move them in time and pitch. With ⬚ <b>Select</b> (or in All channels), drag on empty space to box-select; Shift adds to the selection.</li>
+      <li>Notes on a channel can't overlap (one note at a time). A move that would land on another note snaps back.</li>
+      <li>Keys: {key:nudgeL} / {key:nudgeR} move 1 row, {key:nudgeLBig} / {key:nudgeRBig} move a bar; {key:semiUp} / {key:semiDown} a semitone, {key:octUp} / {key:octDown} an octave; {key:delete} deletes; {key:selectAll} selects the page; {key:escape} clears; {key:undo} undoes.</li>
+      <li><b>Copy &amp; paste</b>: {key:copy} (or {key:cut}) shows a ghost that follows the mouse. Click anywhere to place a copy: up/down sets the pitch, and another lane or channel pastes there. {key:paste} pastes again; {key:escape} or right-click finishes.</li>
+      <li><b>Right-click</b> the selected notes for: move / copy to another channel, copy to a page, <b>Cascade notes</b> (move later or earlier, optionally making every note longer while the later ones move back to make room), <b>Volume…</b> and <b>Change instrument</b>.</li>
+      <li><b>Right-click a channel button</b> (Duty 1, Duty 2, Wave, Noise, All channels) for <b>Delete all</b>, <b>Delete all on this page</b> and <b>Cascade all notes…</b>.</li>
+      <li>Dragging to an edge keeps scrolling, so you can select or move notes past the screen.</li>
+    </ul>`],
+  ["Moving around", () => `
+    <ul>
+      <li>Shift + wheel or Ctrl + Alt + wheel zooms; Ctrl + wheel scrolls right, Alt + wheel scrolls left; hold Space and drag (or drag with the middle button) to pan. The plain wheel scrolls the page.</li>
+      <li>Zoom out past 100% (or click ⤢ <b>All pages</b>) to see up to 8 pages at once; every note stays editable. ⟲ goes back to one page.</li>
+      <li>The timeline is continuous: pages join seamlessly, with a brighter line and P1, P2… labels where each page starts.</li>
+      <li><b>PLAY strip</b> (just above the notes): grab the ▼ (or the playhead line) and drag to scrub, hearing the notes as you go; click to jump. The scrub slider below the notes works too. Play and Record start from the playhead.</li>
+      <li>The transport buttons step 1 row, 4 rows or a page, or jump to the start or end. Hotkeys for these can be set in Edit ▸ Hotkeys.</li>
+    </ul>`],
+  ["Pages, loop and song end", () => `
+    <ul>
+      <li><b>Pages</b> are hUGETracker patterns (64 rows). Click to view; Shift-click a range; Ctrl-click to add; drag to move (hold Alt or Ctrl to copy). New, Clone, Copy, Cut, Paste and Delete work on the selected pages.</li>
+      <li><b>LOOP strip</b> (above the PLAY strip): click to set the loop end, Shift-click or right-click to set the start, or drag to set both. Drag the green ▶ or orange ◀ flag to move just that end. ⤢ <b>Auto detect loop region</b> fits the loop to your notes. While it's set, Play loops it in the editor.</li>
+      <li>The loop region is for listening while you work. What GB Studio plays is the whole song up to its end. <b>✂ Trim to loop</b> cuts the song down to the loop region, and <b>✂ Trim silence</b> removes empty space at the end and ends the song on a whole bar.</li>
+      <li>In GB Studio the song always loops back to its very start.</li>
+    </ul>`],
+  ["Effects", () => `
+    <p>Select notes, open ✨ <b>Effects</b>, pick one and apply. Everything is written as ordinary tracker data, so it plays the same in game.</p>
+    <ul>
+      <li><b>Echo / reverb tail</b>: quieter copies after each note (Tight, Drifting, Wide or Custom spacing).</li>
+      <li><b>Cascade</b>: after each note, a softer copy of the note before it.</li>
+      <li><b>Echo on another channel</b>: a delayed, quieter copy on a different channel (the classic Game Boy reverb).</li>
+      <li><b>Reverb on the next note</b>: each note leaves a softer copy of itself after, or under, the next note, on the same channel or another one.</li>
+      <li><b>Fade out</b>, <b>Fade in</b> and <b>Fade in &amp; out</b>: Stepped re-strikes the note at changing volumes in the number of steps you choose; Smooth uses the Game Boy's own volume envelope. Keep the length, make the note longer, or make it longer and <b>push later notes back</b> (all channels) so nothing gets cut.</li>
+      <li><b>Arpeggio</b> flips between notes to sound like a chord; <b>Vibrato</b> wobbles the pitch.</li>
+      <li><b>Remove effects from selection</b> clears them (and puts faded notes back to their own volume).</li>
+    </ul>`],
+  ["Volume and instruments", () => `
+    <ul>
+      <li>Right-click ▸ <b>Volume…</b> sets 1–15 per note (a Cxx effect). The <b>Wave</b> channel only has 4 levels: 10–15 = full, 5–9 = half, 1–4 = quarter.</li>
+      <li>Right-click ▸ <b>Change instrument</b> swaps the instrument of the selected notes (Duty 1 and Duty 2 share one list).</li>
+      <li>The <b>Instruments</b> cards set each instrument's duty, volume, envelope, sweep, waveform, noise type and auto-stop. Load a preset into a slot, copy instruments, or reset them. Changes apply to every note that uses that instrument.</li>
+      <li>Wave instruments can use 16 built-in waveforms or one you draw.</li>
+    </ul>`],
+  ["Saving for GB Studio", () => `
+    <ul>
+      <li><b>💾 Save .uge</b> ({key:saveUge}): the first time, pick your project's <code>assets/music</code> folder; after that it saves straight back to that file (it stays linked between sessions). <b>Save .uge as…</b> ({key:saveUgeAs}) saves a new copy.</li>
+      <li><b>Save project (.json)</b> keeps the lab's extras (echo markings, the loop region…). GB Studio reads only the .uge.</li>
+      <li><b>Open song…</b> opens a .uge (from here, hUGETracker or GB Studio) or a .json project.</li>
+      <li><b>Song checks</b> run after every save (and from 🩺 <b>Check song</b>). They warn if the song may be too big for GB Studio (16 KB), if a note is still playing when the song loops, or if the song isn't a whole number of bars, and they offer one-click fixes. They never block the save.</li>
+    </ul>`],
+  ["Sound FX", () => `
+    <ul>
+      <li>Columns are Game Boy frames (1/60 s). Channels: Pulse 1 (has pitch sweep), Pulse 2 and Noise.</li>
+      <li><b>● Record total</b> runs the clock, so notes land where you play them, pauses and all. <b>● Record exact</b> has no clock: each note follows the last with no gaps (note length: as held, or a fixed number of frames).</li>
+      <li>Editing works like the music Pattern View: draw, drag, resize, box-select, copy / paste, right-click (move or copy to channel, copy to a frame, cascade, Volume, select inverted), zoom and pan.</li>
+      <li><b>SELECT strip</b>: drag to choose a stretch of time (drag the flags to adjust; click to clear). Play loops it, ⇄ <b>Select inverted</b> flips it, and <b>✂ Trim else</b> keeps only the selection. <b>✂ Trim silence</b> removes silence at either end.</li>
+      <li>Pitch-bend is recorded frame by frame. Effects: echo, echo on another channel, arpeggio, vibrato.</li>
+      <li><b>⬇ Download .vgm</b> ({key:saveUge} in this tab) for GB Studio's <code>assets/sounds</code>.</li>
+    </ul>`],
+  ["Hotkeys", () => `
+    <p>Open <b>Edit ▸ Hotkeys…</b> to see every hotkey and change them. Click a key box, then press the new key (tap Ctrl or Shift on their own for a "tap" hotkey). Save sets of keys as presets; the one you pick loads when the program starts.</p>
+    <p>Current main keys: play / pause {key:play}, record {key:record}, back to the start {key:toStart}, save {key:saveUge}, undo {key:undo}, manual {key:manual}.</p>`],
+  ["Desktop app & updates", () => `
+    <ul>
+      <li>The top-right button checks GitHub for a newer version. <b>⬇ Update</b> downloads it; <b>↻ Restart to update</b> installs it (your work is autosaved first).</li>
+      <li>Your songs, effects, hotkeys and the linked .uge file are kept on this computer between sessions.</li>
+      <li>Help ▸ Releases on GitHub lists every version.</li>
+    </ul>`],
+];
+
+// ---------------- Hotkeys: every keyboard shortcut is an action with editable bindings, saved as presets ----------------
+// A binding ("combo") is "Ctrl+Alt+Shift+Key" (Key = S, 1, ArrowLeft, Delete, Space, F1…), or "Tap:Ctrl" / "Tap:Shift"
+// (press and release the modifier on its own). Presets live in this computer's storage and the last one loads at start.
+const HK_STORE = "froggySoundLab.hotkeys.v1";
+const inText = (e) => !!(e.target && e.target.closest && e.target.closest("textarea, input:not([type=checkbox]):not([type=range]):not([type=radio]):not([type=button])"));
+const inField = (e) => !!(e.target && e.target.closest && e.target.closest("input, select, textarea"));
+const musicTab = () => curTab === "music";
+function clickId(id) { const b = $(id); if (b && !b.disabled) { b.click(); return true; } return false; }
+// edit: true = only when focus isn't in a field (arrows, Delete, Ctrl+C… keep their normal meaning in boxes)
+const HK_ACTIONS = [
+  // Transport
+  { id: "play", group: "Transport", label: "Play / pause", def: ["Space"], run: () => { hotkeyPlay(); return true; } },
+  { id: "record", group: "Transport", label: "Record on / off", def: ["Tap:Ctrl"], run: () => { if (musicTab()) $("mRec").click(); else if (SX.recording) sfxStop(); else sfxRecord("total"); return true; } },
+  { id: "recordExact", group: "Transport", label: "Record exact (Sound FX)", def: [], run: () => (musicTab() ? false : (sfxRecord("exact"), true)) },
+  { id: "stop", group: "Transport", label: "Stop", def: [], run: () => { if (musicTab()) transportStop(); else sfxStop(); return true; } },
+  { id: "toStart", group: "Transport", label: "Back to the start", def: ["Tap:Shift"], run: () => clickId(musicTab() ? "mTstart" : "sTstart") },
+  { id: "toEnd", group: "Transport", label: "Jump to the end", def: [], run: () => clickId(musicTab() ? "mTend" : "sTend") },
+  { id: "back1", group: "Transport", label: "Step back 1 row / frame", def: [], repeat: true, run: () => clickId(musicTab() ? "mTb1" : "sTb1") },
+  { id: "fwd1", group: "Transport", label: "Step forward 1 row / frame", def: [], repeat: true, run: () => clickId(musicTab() ? "mTf1" : "sTf1") },
+  { id: "back4", group: "Transport", label: "Step back 4", def: [], repeat: true, run: () => clickId(musicTab() ? "mTb4" : "sTb4") },
+  { id: "fwd4", group: "Transport", label: "Step forward 4", def: [], repeat: true, run: () => clickId(musicTab() ? "mTf4" : "sTf4") },
+  { id: "backPage", group: "Transport", label: "Back 1 page (1 s in Sound FX)", def: [], repeat: true, run: () => clickId(musicTab() ? "mTpgB" : "sTpgB") },
+  { id: "fwdPage", group: "Transport", label: "Forward 1 page (1 s in Sound FX)", def: [], repeat: true, run: () => clickId(musicTab() ? "mTpgF" : "sTpgF") },
+  { id: "loop", group: "Transport", label: "Loop on / off", def: [], run: () => clickId(musicTab() ? "mLoop" : "sLoop") },
+  // File
+  { id: "saveUge", group: "File", label: "Save .uge (Sound FX tab: download .vgm)", def: ["Ctrl+S"], run: () => { if (musicTab()) saveUGE(false); else clickId("sExport"); return true; } },
+  { id: "saveUgeAs", group: "File", label: "Save .uge as…", def: ["Ctrl+Shift+S"], run: () => (musicTab() ? (saveUGE(true), true) : false) },
+  { id: "openSong", group: "File", label: "Open song / effect…", def: [], run: () => clickId(musicTab() ? "fOpen" : "sfOpen") },
+  { id: "saveProject", group: "File", label: "Save project (.json)", def: [], run: () => clickId(musicTab() ? "fSave" : "sfSave") },
+  { id: "checkSong", group: "File", label: "Check song", def: [], run: () => (musicTab() ? clickId("fCheck") : false) },
+  // Edit
+  { id: "undo", group: "Edit", label: "Undo", def: ["Ctrl+Z"], edit: true, run: () => { if (musicTab()) undo(); else sfxUndo(); return true; } },
+  { id: "copy", group: "Edit", label: "Copy selected notes", def: ["Ctrl+C"], edit: true, run: () => { if (musicTab()) copySelection(false); else sfxCopy(false); return true; } },
+  { id: "cut", group: "Edit", label: "Cut selected notes", def: ["Ctrl+X"], edit: true, run: () => { if (musicTab()) copySelection(true); else sfxCopy(true); return true; } },
+  { id: "paste", group: "Edit", label: "Paste (ghost follows the mouse)", def: ["Ctrl+V"], edit: true, run: () => {
+    if (musicTab()) { if (noteClip) setPasteMode(true); else rollMsg("Nothing copied yet: select notes and press Ctrl+C."); }
+    else { if (sfxClip) sfxSetPaste(true); else sfxMsg("Nothing copied yet: select notes and press Ctrl+C."); }
+    return true; } },
+  { id: "selectAll", group: "Edit", label: "Select all (the page in view)", def: ["Ctrl+A"], edit: true, run: () => {
+    if (musicTab()) { const base = M.viewPat * 64; selection.clear(); for (let ch = 0; ch < 4; ch++) for (let r = 0; r < 64; r++) { const c = M.cells[ch][base + r]; if (c && c.note != null) selection.add(selKey(ch, base + r)); } drawRoll(); }
+    else { sfxSel.clear(); SX.notes.forEach((n) => sfxSel.add(n.id)); drawSfx(); }
+    return true; } },
+  { id: "delete", group: "Edit", label: "Delete selected notes", def: ["Delete", "Backspace"], edit: true, run: () => {
+    if (musicTab()) { if (!selection.size) return false; deleteSelected(); } else { if (!sfxSel.size) return false; sfxDeleteSelected(); } return true; } },
+  { id: "escape", group: "Edit", label: "Finish pasting / clear the selection", def: ["Escape"], run: () => {
+    hideCtxMenu(); hideSfxMenu();
+    if (musicTab()) { if (pasteMode) { setPasteMode(false); return true; } if (selection.size) { selection.clear(); drawRoll(); return true; } }
+    else { if (sfxPaste) { sfxSetPaste(false); return true; } if (sfxSel.size) { sfxSel.clear(); drawSfx(); return true; } }
+    return false; } },
+  ...[["nudgeL", "Move selection left (1 row / frame)", ["ArrowLeft"], -1, 0], ["nudgeR", "Move selection right", ["ArrowRight"], 1, 0],
+      ["nudgeLBig", "Move selection left a lot (1 bar / 6 frames)", ["Shift+ArrowLeft"], -2, 0], ["nudgeRBig", "Move selection right a lot", ["Shift+ArrowRight"], 2, 0],
+      ["semiUp", "Transpose up a semitone", ["ArrowUp"], 0, 1], ["semiDown", "Transpose down a semitone", ["ArrowDown"], 0, -1],
+      ["octUp", "Transpose up an octave", ["Shift+ArrowUp"], 0, 12], ["octDown", "Transpose down an octave", ["Shift+ArrowDown"], 0, -12]]
+    .map(([id, label, def, dx, dp]) => ({ id, group: "Edit", label, def, edit: true, repeat: true, run: () => {
+      const big = Math.abs(dx) === 2, sx = Math.sign(dx);
+      if (musicTab()) { if (!selection.size) return false; applyMove(sx * (big ? 16 : 1) * (dx ? 1 : 0), dp); }
+      else { if (!sfxSel.size) return false; sfxApplyMove(sx * (big ? 6 : 1) * (dx ? 1 : 0), dp); }
+      return true; } })),
+  // View
+  { id: "zoomIn", group: "View", label: "Zoom in", def: [], repeat: true, run: () => { if (musicTab()) zoomBy(1.25); else sfxZoomBy(1.25); return true; } },
+  { id: "zoomOut", group: "View", label: "Zoom out", def: [], repeat: true, run: () => { if (musicTab()) zoomBy(0.8); else sfxZoomBy(0.8); return true; } },
+  { id: "zoomReset", group: "View", label: "Reset zoom (one page)", def: [], run: () => clickId(musicTab() ? "zoomReset" : "sZoomReset") },
+  { id: "zoomAll", group: "View", label: "Zoom to all pages", def: [], run: () => (musicTab() ? clickId("zoomFit") : clickId("sZoomReset")) },
+  { id: "viewAll", group: "View", label: "Show all channels", def: [], run: () => { if (musicTab()) setViewChannel("all"); else sfxSetView("all"); return true; } },
+  ...[[0, "Duty 1 / Pulse 1"], [1, "Duty 2 / Pulse 2"], [2, "Wave"], [3, "Noise"]].map(([ch, nm]) => ({ id: "view" + ch, group: "View", label: `Open ${nm}`, def: [], run: () => {
+    if (musicTab()) { setViewChannel(ch); return true; } if (ch === 2) return false; sfxSetView(ch); return true; } })),
+  { id: "effects", group: "View", label: "Show / hide the Effects panel", def: [], run: () => clickId(musicTab() ? "fxBtn" : "sfxFxBtn") },
+  { id: "switchTab", group: "View", label: "Switch between Music and Sound FX", def: [], run: () => clickId(musicTab() ? "tabSfx" : "tabMusic") },
+  // Help
+  { id: "manual", group: "Help", label: "About & Manual", def: ["F1"], run: () => { openManual(); return true; } },
+  { id: "hotkeys", group: "Help", label: "Hotkeys window", def: [], run: () => { openHotkeys(); return true; } },
+];
+const HK_BY_ID = Object.fromEntries(HK_ACTIONS.map((a) => [a.id, a]));
+const HK_FIXED = [
+  ["Piano", "A W S E D F T G Y H U J K O L P ;", "Play notes from the computer keyboard (white and black keys)"],
+  ["Piano", "Z / X", "Octave down / up for the computer keyboard"],
+  ["Mouse", "Hold Space + drag (or middle-drag)", "Pan around the notes (Space tapped on its own plays/pauses if that's its binding)"],
+  ["Mouse", "Shift + wheel, or Ctrl + Alt + wheel", "Zoom in and out"],
+  ["Mouse", "Ctrl + wheel / Alt + wheel", "Scroll right / left"],
+  ["Mouse", "Shift + click, Shift + drag", "Add to the selection"],
+  ["Mouse", "Right-click", "Menu for the selected notes; right-click a channel button for Delete all / Cascade all"],
+  ["Mouse", "Drag to an edge", "Keeps scrolling while selecting or moving notes"],
+];
+const PIANO_KEYS = new Set("A W S E D F T G Y H U J K O L P ; Z X".split(" "));
+function hkDefaults() { return Object.fromEntries(HK_ACTIONS.map((a) => [a.id, a.def.slice()])); }
+let HK = { active: "Default", presets: {} }, HKB = hkDefaults();
+function hkLoad() {
+  try { const o = JSON.parse(localStorage.getItem(HK_STORE) || "null"); if (o && o.presets) HK = { active: o.active || "Default", presets: o.presets }; } catch (e) { /* storage unavailable */ }
+  hkApplyActive();
+}
+function hkApplyActive() {
+  const p = HK.active !== "Default" && HK.presets[HK.active];
+  HKB = hkDefaults();
+  if (p) for (const id in p) if (HK_BY_ID[id] && Array.isArray(p[id])) HKB[id] = p[id].slice(0, 2);
+  if (!p) HK.active = "Default";
+}
+function hkSave() { try { localStorage.setItem(HK_STORE, JSON.stringify(HK)); } catch (e) { /* storage unavailable */ } }
+// the key part of a combo, from a key event (letters/digits by position, so Shift doesn't change them)
+function hkKeyName(e) {
+  if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3);
+  if (/^Digit\d$/.test(e.code)) return e.code.slice(5);
+  if (e.key === " " || e.code === "Space") return "Space";
+  if (e.key.length === 1) return e.key.toUpperCase();
+  return e.key;   // ArrowLeft, Delete, Escape, F1, Enter, Tab…
+}
+function hkCombo(e) {
+  if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return null;
+  return (e.ctrlKey || e.metaKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") + hkKeyName(e);
+}
+const hkPretty = (c) => c.replace(/^Tap:(\w+)$/, "Tap $1 alone").replace(/Arrow(Left|Right|Up|Down)/, (m, d) => ({ Left: "←", Right: "→", Up: "↑", Down: "↓" })[d]).replace(/\+/g, " + ");
+function hkActionFor(combo) { for (const a of HK_ACTIONS) if ((HKB[a.id] || []).includes(combo)) return a; return null; }
+function hkRunCombo(combo, e) {
+  const a = hkActionFor(combo); if (!a) return false;
+  if (e && e.repeat && !a.repeat) return true;
+  return !!a.run();
+}
+function runAction(id) { const a = HK_BY_ID[id]; if (a) a.run(); }
+// the dispatcher (Space and the lone-modifier taps are handled by their own listeners, which call hkRunCombo)
+document.addEventListener("keydown", (e) => {
+  if (hkCapture || hkModalOpen()) return;
+  const combo = hkCombo(e); if (!combo || combo === "Space") return;
+  const a = hkActionFor(combo); if (!a) return;
+  if (inText(e) || (a.edit && inField(e))) return;      // let boxes keep their own keys
+  if (e.repeat && !a.repeat) { e.preventDefault(); return; }
+  if (a.run()) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+// ---- modal windows (About & Manual, Hotkeys)
+function hkModalOpen() { return !!document.querySelector(".modal:not(.hidden)"); }
+function makeModal(id, title) {
+  let m = $(id);
+  if (!m) {
+    m = document.createElement("div"); m.id = id; m.className = "modal hidden";
+    m.innerHTML = `<div class="modalbox" role="dialog" aria-modal="true" aria-label="${title}"><div class="modalhead"><h2>${title}</h2><button class="modalclose" title="Close (Esc)">✕</button></div><div class="modalbody"></div></div>`;
+    document.body.appendChild(m);
+    m.addEventListener("pointerdown", (e) => { if (e.target === m) closeModal(m); });
+    m.querySelector(".modalclose").onclick = () => closeModal(m);
+  }
+  return m;
+}
+function openModal(m) { hideCtxMenu(); hideSfxMenu(); m.classList.remove("hidden"); }
+function closeModal(m) { hkCaptureStop(); m.classList.add("hidden"); }
+window.addEventListener("keydown", (e) => {
+  if (hkCapture) return;
+  const m = document.querySelector(".modal:not(.hidden)"); if (!m) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeModal(m); return; }
+  // keep the app's shortcuts (and the keyboard piano) out of the way while a window is open
+  if (!inText(e)) { const c = hkCombo(e); if (c && c !== "Tab" && c !== "Shift+Tab" && c !== "Enter") e.stopImmediatePropagation(); }
+}, true);
+
+// ---- Hotkeys window
+let hkCapture = null;   // { id, slot } while waiting for a key
+function hkCaptureStop() { hkCapture = null; const el = document.querySelector(".hkslot.capturing"); if (el) el.classList.remove("capturing"); }
+function hkAssign(id, slot, combo) {
+  if (HK.active === "Default") {   // the built-in set stays as it is: edits go into your own preset
+    let name = "My hotkeys", i = 2; while (HK.presets[name]) name = `My hotkeys ${i++}`;
+    HK.presets[name] = hkDefaults(); HK.active = name; hkApplyActive();
+    hkNote(`Created the preset "${name}" for your changes (Default stays as it is).`);
+  }
+  const b = HKB;
+  let moved = null;
+  if (combo) for (const a of HK_ACTIONS) { const arr = b[a.id] || []; const k = arr.indexOf(combo); if (k >= 0 && !(a.id === id && k === slot)) { arr.splice(k, 1); moved = a; } }
+  const arr = (b[id] = (b[id] || []).slice());
+  if (combo) arr[slot] = combo; else arr.splice(slot, 1);
+  b[id] = arr.filter(Boolean).slice(0, 2);
+  HK.presets[HK.active] = JSON.parse(JSON.stringify(b)); hkSave();
+  renderHotkeys();
+  if (moved) hkNote(`${hkPretty(combo)} was used by "${moved.label}". It now does "${HK_BY_ID[id].label}" instead.`);
+  else if (combo && PIANO_KEYS.has(combo)) hkNote(`Heads up: ${combo} is also a computer-keyboard piano key, so it won't play a note any more.`);
+}
+let hkNoteTimer = null;
+function hkNote(t) { const el = $("hkNote"); if (!el) return; el.textContent = t; el.style.opacity = 1; clearTimeout(hkNoteTimer); hkNoteTimer = setTimeout(() => { el.style.opacity = 0; }, 6000); }
+function renderHotkeys() {
+  const m = makeModal("hkModal", "Hotkeys"), body = m.querySelector(".modalbody");
+  const names = ["Default", ...Object.keys(HK.presets)];
+  const groups = [...new Set(HK_ACTIONS.map((a) => a.group))];
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  body.innerHTML = `
+    <div class="row hkbar">
+      <label class="inline">Preset <select id="hkPreset">${names.map((n) => `<option ${n === HK.active ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      <input id="hkNewName" type="text" placeholder="New preset name" style="width:180px"><button id="hkSaveAs" title="Save the current hotkeys as a new preset">💾 Save as preset</button>
+      <button id="hkDelete" ${HK.active === "Default" ? "disabled" : ""} title="Delete this preset">🗑 Delete preset</button>
+      <button id="hkReset" ${HK.active === "Default" ? "disabled" : ""} title="Put every hotkey in this preset back to the defaults">↺ Reset to defaults</button>
+      <span style="flex:1"></span>
+      <button id="hkExport" title="Save all your presets to a file">Export…</button><button id="hkImport" title="Load presets from a file">Import…</button><input id="hkFile" type="file" accept=".json" class="hidden">
+    </div>
+    <div class="hint" style="margin:6px 0 2px">Click a key box, then press the new key or combination (Esc cancels). Tap <b>Ctrl</b> or <b>Shift</b> on their own for a "tap" hotkey. Each action can have two keys; ✕ clears one. The preset you pick here loads every time the program starts. Default can't be changed, so your first edit makes your own preset.</div>
+    <div id="hkNote" class="hint" style="min-height:18px;color:#e0b44c;transition:opacity .3s"></div>
+    ${groups.map((g) => `<h3 class="hkgroup">${g}</h3><div class="hktable">${HK_ACTIONS.filter((a) => a.group === g).map((a) => {
+      const bs = HKB[a.id] || [];
+      const slot = (k) => `<span class="hkslot ${bs[k] ? "" : "empty"}" data-hkid="${a.id}" data-slot="${k}" tabindex="0" title="Click, then press a key">${bs[k] ? esc(hkPretty(bs[k])) : "—"}</span>${bs[k] ? `<button class="hkclear" data-hkid="${a.id}" data-slot="${k}" title="Remove this key">✕</button>` : ""}`;
+      return `<div class="hkrow"><span class="hklabel">${esc(a.label)}</span><span class="hkkeys">${slot(0)}${bs[0] || bs[1] ? slot(Math.min(1, bs.length)) : ""}</span></div>`;
+    }).join("")}</div>`).join("")}
+    <h3 class="hkgroup">Fixed (mouse and piano)</h3>
+    <div class="hktable">${HK_FIXED.map(([g, k, d]) => `<div class="hkrow"><span class="hklabel">${esc(d)}</span><span class="hkkeys"><span class="hkslot fixed">${esc(k)}</span></span></div>`).join("")}</div>`;
+  $("hkPreset").onchange = () => { HK.active = $("hkPreset").value; hkApplyActive(); hkSave(); renderHotkeys(); hkNote(`Using the "${HK.active}" hotkeys.`); };
+  $("hkSaveAs").onclick = () => {
+    const n = $("hkNewName").value.trim();
+    if (!n || n === "Default") { hkNote("Type a name for the new preset first."); $("hkNewName").focus(); return; }
+    HK.presets[n] = JSON.parse(JSON.stringify(HKB)); HK.active = n; hkSave(); renderHotkeys(); hkNote(`Saved the preset "${n}". It loads every time the program starts.`);
+  };
+  $("hkDelete").onclick = () => { if (HK.active === "Default") return; const n = HK.active; delete HK.presets[n]; HK.active = "Default"; hkApplyActive(); hkSave(); renderHotkeys(); hkNote(`Deleted "${n}". Now using Default.`); };
+  $("hkReset").onclick = () => { if (HK.active === "Default") return; HK.presets[HK.active] = hkDefaults(); hkApplyActive(); hkSave(); renderHotkeys(); hkNote("Back to the default keys."); };
+  $("hkExport").onclick = () => download(JSON.stringify({ format: "froggy-sound-lab-hotkeys", ...HK }, null, 2), "froggy-hotkeys.json");
+  $("hkImport").onclick = () => $("hkFile").click();
+  $("hkFile").onchange = async () => {
+    const f = $("hkFile").files[0]; $("hkFile").value = ""; if (!f) return;
+    try { const o = JSON.parse(await f.text()); if (!o.presets) throw new Error("no presets in that file"); Object.assign(HK.presets, o.presets); if (o.active && (o.active === "Default" || HK.presets[o.active])) HK.active = o.active; hkApplyActive(); hkSave(); renderHotkeys(); hkNote(`Imported ${Object.keys(o.presets).length} preset(s).`); }
+    catch (err) { hkNote("Couldn't import that file: " + err.message); }
+  };
+  body.querySelectorAll(".hkslot[data-hkid]").forEach((el) => (el.onclick = () => {
+    hkCaptureStop(); el.classList.add("capturing"); el.textContent = "Press a key…";
+    hkCapture = { id: el.dataset.hkid, slot: +el.dataset.slot, tapKey: null, other: false };
+  }));
+  body.querySelectorAll(".hkclear").forEach((b) => (b.onclick = () => hkAssign(b.dataset.hkid, +b.dataset.slot, null)));
+}
+// capturing a new key (runs before everything else)
+window.addEventListener("keydown", (e) => {
+  if (!hkCapture) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.key === "Escape") { hkCaptureStop(); renderHotkeys(); return; }
+  if (e.key === "Control" || e.key === "Shift") { if (!e.repeat) { hkCapture.tapKey = e.key; hkCapture.other = false; } return; }
+  if (e.key === "Alt" || e.key === "Meta") return;
+  hkCapture.other = true;
+  const c = hkCombo(e), { id, slot } = hkCapture; hkCaptureStop(); if (c) hkAssign(id, slot, c);
+}, true);
+window.addEventListener("keyup", (e) => {
+  if (!hkCapture) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if ((e.key === "Control" || e.key === "Shift") && hkCapture.tapKey === e.key && !hkCapture.other) {
+    const { id, slot } = hkCapture; hkCaptureStop(); hkAssign(id, slot, e.key === "Control" ? "Tap:Ctrl" : "Tap:Shift");
+  }
+}, true);
+function openHotkeys() { renderHotkeys(); openModal($("hkModal")); }
+
+// ---- About & Manual window
+function openManual(section) {
+  const m = makeModal("manModal", "Froggy MIDI Sound Lab: About & Manual"), body = m.querySelector(".modalbody");
+  if (!body.dataset.built) {
+    body.dataset.built = "1";
+    body.innerHTML = `<div class="manwrap"><nav class="mantoc">${MANUAL.map((s, i) => `<button data-man="${i}">${s[0]}</button>`).join("")}</nav><article class="mantext"></article></div>`;
+    body.querySelectorAll("[data-man]").forEach((b) => (b.onclick = () => showManual(+b.dataset.man)));
+  }
+  openModal(m); showManual(section || 0);
+}
+function showManual(i) {
+  const m = $("manModal"); if (!m) return;
+  m.querySelectorAll("[data-man]").forEach((b) => b.classList.toggle("on", +b.dataset.man === i));
+  const art = m.querySelector(".mantext"); art.innerHTML = `<h2>${MANUAL[i][0]}</h2>` + MANUAL[i][1]().replace(/\{key:(\w+)\}/g, (_, id) => {
+    const b = HKB[id] || []; return b.length ? b.map((c) => `<kbd>${hkPretty(c)}</kbd>`).join(" or ") : "<i>(no hotkey: set one in Edit ▸ Hotkeys)</i>";
+  }); art.scrollTop = 0;
+}
+
+hkLoad();
+$("webManual").onclick = () => openManual();
+$("webHotkeys").onclick = () => openHotkeys();
+
 // Desktop app only (Electron): version label, Update button, and re-linking last session's .uge
 (async () => {
   const D = window.froggyDesktop; if (!D) return;
   const info = await D.info();
-  $("deskBar").classList.remove("hidden");
+  $("deskBar").classList.remove("hidden"); $("webHelp").classList.add("hidden");
+  if (D.onMenu) D.onMenu((what) => { if (what === "about") openManual(); else if (what === "hotkeys") openHotkeys(); else runAction(what); });
   $("deskVer").textContent = "v" + info.version;
   const b = $("deskUpdate");
   let state = "idle";

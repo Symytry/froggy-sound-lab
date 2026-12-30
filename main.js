@@ -43,12 +43,15 @@ app.whenReady().then(() => {
   const allowed = new Set(["midi", "midiSysex", "clipboard-read", "clipboard-sanitized-write", "fileSystem"]);
   session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(allowed.has(perm)));
   session.defaultSession.setPermissionCheckHandler((_wc, perm) => allowed.has(perm));
+  // Menu items ask the page to run its own actions, so they follow the hotkeys you set in Edit ▸ Hotkeys
+  // (no accelerators are registered here; the page handles every key).
+  const act = (label, what) => ({ label, click: () => { if (win && !win.isDestroyed()) win.webContents.send("menu", what); } });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === "darwin" ? [{ role: "appMenu" }] : []),
-    { label: "File", submenu: [{ role: process.platform === "darwin" ? "close" : "quit" }] },
-    { role: "editMenu" },
-    { label: "View", submenu: [{ role: "reload" }, { role: "toggleDevTools" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] },
-    { label: "Help", submenu: [{ label: "Releases on GitHub", click: () => shell.openExternal(RELEASES_URL) }] },
+    { label: "File", submenu: [act("Open song…", "openSong"), act("Save .uge", "saveUge"), act("Save .uge as…", "saveUgeAs"), act("Save project (.json)", "saveProject"), act("Check song", "checkSong"), { type: "separator" }, { role: process.platform === "darwin" ? "close" : "quit" }] },
+    { label: "Edit", submenu: [act("Undo", "undo"), { type: "separator" }, act("Cut", "cut"), act("Copy", "copy"), act("Paste", "paste"), act("Delete", "delete"), act("Select all", "selectAll"), { type: "separator" }, act("Hotkeys…", "hotkeys")] },
+    { label: "View", submenu: [act("Zoom in", "zoomIn"), act("Zoom out", "zoomOut"), act("Reset zoom (one page)", "zoomReset"), act("All pages", "zoomAll"), { type: "separator" }, act("Switch Music / Sound FX", "switchTab"), { type: "separator" }, { role: "reload" }, { role: "toggleDevTools" }, { type: "separator" }, { role: "togglefullscreen" }] },
+    { label: "Help", submenu: [act("About & Manual", "about"), act("Hotkeys…", "hotkeys"), { type: "separator" }, { label: "Releases on GitHub", click: () => shell.openExternal(RELEASES_URL) }] },
   ]));
   createWindow();
   setupUpdater();
