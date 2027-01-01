@@ -305,10 +305,15 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
       <div class="row" style="margin-bottom:10px">
         <button id="sfNew" class="webonly">📄 New effect</button>
         <button id="sfOpen" title="Open a sound effect saved from here (.json)" class="webonly">📂 Open effect…</button>
-        <button id="sfSave" class="webonly">💾 Save effect (.json)</button>
+        <button id="sfSaveVgm" class="webonly primary" title="Save the effect as a .vgm that GB Studio reads (Ctrl+S). Save it into your project's assets/sounds folder.">💾 Save .vgm</button>
+        <button id="sfSaveVgmAs" class="webonly" title="Save a copy as a new .vgm file (Ctrl+Shift+S)">Save .vgm as…</button>
+        <button id="sfSave" class="webonly" title="Save a project file with the lab's editing extras (sound slots, effects, selection). GB Studio can't read this one — use .vgm for the game.">Save project (.json)</button>
         <input id="sfFile" type="file" accept=".json" class="hidden">
+        <span id="sLinked" class="pill hidden"></span>
+        <button id="sfCheck" class="webonly" title="Check the effect for things that can go wrong in GB Studio (silence, length, muted music channels)">🩺 Check effect</button>
         <span class="hint" id="sfStatus"></span>
       </div>
+      <div id="sfxWarn" class="sub hidden" style="margin:0 0 10px;border-color:#e0b44c"></div>
       <div class="row">
         <label>Effect name <input id="sName" type="text" value="froggy_sfx"></label>
         <label>Start from preset <select id="sPreset"></select></label>
@@ -324,9 +329,12 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
           <select id="sExactLen"><option value="0" selected>As long as you hold it</option><option value="2">2 frames</option><option value="3">3 frames</option><option value="4">4 frames</option><option value="6">6 frames (0.1 s)</option><option value="8">8 frames</option><option value="12">12 frames (0.2 s)</option></select>
         </label>
       </div>
+      <div class="row" style="margin-top:8px">
+        <label class="inline" title="How hard you hit a MIDI key sets the note's volume"><input id="sVel" type="checkbox"> Velocity → volume</label>
+      </div>
       <div class="hint" id="sPresetTip" style="margin-top:6px"></div>
       <div class="row webonly" style="margin-top:10px;justify-content:flex-end">
-        <button id="sExport" class="webonly primary">⬇ Download .vgm</button>
+        <button id="sExport" class="webonly primary" title="Save the effect as a .vgm for GB Studio (Ctrl+S)">💾 Save .vgm</button>
       </div>
     </div>
 
@@ -370,6 +378,7 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         <span class="livenote" id="sLive" aria-live="polite"></span>
         <div class="row" style="gap:6px;margin-left:auto;justify-content:flex-end">
         <span class="hint" id="sRangeInfo"></span>
+        <button id="sRangeAuto" title="Select the stretch from the first note to the end of the last one (Play loops it)">⤢ Auto detect selection</button>
         <button id="sInvert" title="Select everything except the current selection">⇄ Select inverted</button>
         <button id="sRangeClear" title="Remove the time selection" disabled>✕ Clear selection</button>
         <button id="sTrimElse" title="Keep only the selection (the stretch on the SELECT strip, or the selected notes) and cut everything else away">✂ Trim else</button>
@@ -385,7 +394,12 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
           <label>Effect
             <select id="sfxFxType">
               <option value="echo">Echo / reverb tail (same channel)</option>
+              <option value="cascade">Cascade (softer copy of the previous note)</option>
               <option value="xecho">Echo on another channel</option>
+              <option value="nextrev">Reverb on the next note (same channel or another)</option>
+              <option value="fadeout">Fade out (to silence)</option>
+              <option value="fadein">Fade in (from quiet)</option>
+              <option value="fadeinout">Fade in & out (swell)</option>
               <option value="arp">Arpeggio chord</option>
               <option value="vib">Vibrato</option>
             </select>
@@ -2102,7 +2116,15 @@ document.body.appendChild(ctxMenu);
 function hideCtxMenu() { ctxMenu.classList.add("hidden"); }
 document.addEventListener("pointerdown", (e) => { if (!ctxMenu.contains(e.target)) hideCtxMenu(); }, true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideCtxMenu(); });
-window.addEventListener("scroll", hideCtxMenu, true);
+// a real scroll of the page (or of a panel outside the menu) closes the menu; scrolling inside a tall menu, or a scroll
+// event that didn't move anything (Chrome sends one when it brings a focused box into view), keeps it open
+const menuScrollCloses = (menu, e) => {
+  if (e.target instanceof Node && menu.contains(e.target)) return false;
+  if (e.target === document || e.target === window) { const moved = scrollX !== menuScrollCloses.x || scrollY !== menuScrollCloses.y; menuScrollCloses.x = scrollX; menuScrollCloses.y = scrollY; return moved; }
+  return true;
+};
+menuScrollCloses.x = 0; menuScrollCloses.y = 0;
+window.addEventListener("scroll", (e) => { if (menuScrollCloses(ctxMenu, e)) hideCtxMenu(); }, true);
 /** Move (or copy) the selected notes onto channel `tgt`. Notes keep their timing; pitch is kept sounding the same. */
 function notesToChannel(tgt, copy) {
   const T = totalRows(), moving = [];
@@ -3126,10 +3148,18 @@ const SFX_LANES = [0, 1, 3];
 const SFX_LANE_NAMES = { 0: "Pulse 1", 1: "Pulse 2", 3: "Noise" };
 const SFX_LANE_COLORS = { 0: CH_COLORS[0], 1: CH_COLORS[1], 3: CH_COLORS[3] };
 const sfxDefaultInst = () => ({
-  0: { duty: 2, vol: 15, envUp: false, pace: 2, sweepTime: 0, sweepDown: false, sweepShift: 0, width7: false, len: null },
-  1: { duty: 1, vol: 12, envUp: false, pace: 1, sweepTime: 0, sweepDown: false, sweepShift: 0, width7: false, len: null },
-  3: { duty: 2, vol: 12, envUp: false, pace: 1, sweepTime: 0, sweepDown: false, sweepShift: 0, width7: false, len: null },
+  0: { name: "Pulse 1 sound", duty: 2, vol: 15, envUp: false, pace: 2, sweepTime: 0, sweepDown: false, sweepShift: 0, width7: false, len: null },
+  1: { name: "Pulse 2 sound", duty: 1, vol: 12, envUp: false, pace: 1, sweepTime: 0, sweepDown: false, sweepShift: 0, width7: false, len: null },
+  3: { name: "Noise sound", duty: 2, vol: 12, envUp: false, pace: 1, sweepTime: 0, sweepDown: false, sweepShift: 0, width7: false, len: null },
 });
+// Sound slots, like the music instruments: Pulse 1 and Pulse 2 share the pulse list, Noise has its own (up to 15 each).
+// Every note remembers its slot (n.inst); new notes use the channel's current slot (SX.slot).
+const sfxDefaultBank = () => { const d = sfxDefaultInst(); return { pulse: [d[0], d[1]], noise: [d[3]] }; };
+const SFX_TYPE = (lane) => (lane === 3 ? "noise" : "pulse");
+const sfxList = (lane) => SX.bank[SFX_TYPE(lane)];
+const sfxCurInst = (lane) => { const l = sfxList(lane); return l[Math.min(SX.slot[lane] | 0, l.length - 1)]; };
+const sfxInstOf = (n) => { const l = sfxList(n.ch); return l[n.inst != null && n.inst < l.length ? n.inst : Math.min(SX.slot[n.ch] | 0, l.length - 1)]; };
+const sfxSlotFor = (n, lane) => (SFX_TYPE(n.ch) === SFX_TYPE(lane) && n.inst != null ? n.inst : SX.slot[lane]);   // slot a note keeps when it moves to `lane`
 // Sound-effect presets: channel + sound + a playing tip
 const SFX_PRESETS = [
   { id: "coin", name: "Coin pickup", ch: 0, o: { duty: 2, vol: 13, pace: 2 }, tip: "Two quick high notes, a fourth apart (e.g. B5 then E6)." },
@@ -3149,7 +3179,7 @@ const SFX_PRESETS = [
   { id: "door", name: "Door / rumble", ch: 3, o: { vol: 10, pace: 4, width7: true }, tip: "A low key held, or bend it slowly." },
 ];
 const SX = {
-  inst: sfxDefaultInst(), notes: [], end: 60, nextId: 1,
+  bank: sfxDefaultBank(), slot: { 0: 0, 1: 1, 3: 0 }, notes: [], end: 60, nextId: 1,
   recCh: 0, recording: false, playing: false, recStart: 0, recFrame0: 0, recWaitFirst: false,
   cur: null, pos: 0, playTimer: null, undoStack: [], viewEnd: 60, range: null, recMode: "total", exactCursor: 0,
 };
@@ -3157,9 +3187,9 @@ const sfxSel = new Set();     // note ids
 let sfxBars = [], sfxDrag = null;
 
 // ---- register helpers (lane, instrument, pitch in MIDI semitones, optional volume, optional period offset)
-function sfxOnRegs(lane, o, midiF, vol, xAdd) {
+function sfxOnRegs(lane, o, midiF, vol, xAdd, envO) {
   const lenBits = o.len ? (64 - o.len) & 63 : 0, le = o.len ? 0x40 : 0;
-  const env = Core.envByte(o, vol != null ? vol : null);
+  const env = envO != null ? envO : Core.envByte(o, vol != null ? vol : null);
   if (lane === 3) return [[0x20, lenBits], [0x21, env], [0x22, Core.notePoly(Core.noiseNote(Math.round(midiF))) | (o.width7 ? 8 : 0)], [0x23, 0x80 | le]];
   const b = lane === 0 ? 0x10 : 0x15, x = Math.min(2047, Core.midiToX(midiF) + (xAdd || 0));
   const out = [];
@@ -3189,24 +3219,54 @@ function laneNotes(lane) { return SX.notes.filter((n) => n.ch === lane).sort((a,
 // When a note stops sounding: its note-off, the next note on the lane, or the end of the effect
 function noteStop(n, next) { return Math.min(n.f1 != null && !n.ring ? n.f1 : Infinity, next ? next.f0 : Infinity, SX.end); }
 
+/** A fade on a note (n.fade = {type: "out"|"in"|"inout", style: "step"|"smooth", steps}) as a list of strikes:
+ *  [{k: frames after the note starts, vol, env?}]. Each strike re-triggers the note at a new volume (stepped), or sets the
+ *  hardware envelope once (smooth: pulse and noise fade on their own). `len` = how many frames the note sounds. */
+function sfxFadePlan(n, len) {
+  const fd = n.fade, v0 = sfxNoteVol(n), secs = (fr) => fr / 59.7275;
+  const pace = (fr, steps) => Math.max(1, Math.min(7, Math.round((secs(fr) * 64) / Math.max(1, steps))));
+  if (!fd || len < 1) return null;
+  if (fd.style === "smooth") {
+    if (fd.type === "out") return [{ k: 0, vol: v0, env: ((v0 & 15) << 4) | pace(len, v0) }];
+    if (fd.type === "in") return [{ k: 0, vol: 0, env: 8 | pace(len, 15) }];
+    const half = Math.max(1, Math.floor(len / 2));
+    return [{ k: 0, vol: 0, env: 8 | pace(half, 15) }, { k: half, vol: v0, env: ((v0 & 15) << 4) | pace(len - half, v0) }];
+  }
+  const out = [];
+  if (fd.type === "inout") {
+    const half = Math.max(1, Math.floor(len / 2)), len2 = len - half;
+    const S1 = Math.max(1, Math.min(fd.steps, half)), S2 = Math.max(1, Math.min(fd.steps, len2));
+    for (let k = 0; k < S1; k++) out.push({ k: Math.round((k * half) / S1), vol: Math.max(1, Math.round((v0 * (k + 1)) / S1)) });
+    for (let j = 0; j < S2; j++) out.push({ k: half + Math.round((j * len2) / S2), vol: Math.max(1, Math.round((v0 * (S2 - j)) / (S2 + 1))) });
+  } else {
+    const S = Math.max(1, Math.min(fd.steps, len)), up = fd.type === "in";
+    for (let k = 0; k < S; k++) out.push({ k: Math.round((k * len) / S), vol: Math.max(1, Math.round(up ? (v0 * (k + 1)) / S : (v0 * (S - k)) / S)) });
+  }
+  return out;
+}
 /** Render notes to [{f, reg, val}] starting at frame `from`. Returns {events, length}. */
 function renderSfx(from = 0) {
   const ev = [], push = (f, regs) => regs.forEach(([reg, val]) => ev.push({ f: f - from, reg, val }));
   const used = new Set();
   for (const lane of SFX_LANES) {
-    const ns = laneNotes(lane), o = SX.inst[lane];
+    const ns = laneNotes(lane);
     ns.forEach((n, i) => {
+      const o = sfxInstOf(n);
       const next = ns[i + 1], stop = noteStop(n, next);
       if (n.f0 >= SX.end || stop <= from) return;
       used.add(lane);
       const start = Math.max(n.f0, from);
+      const plan = sfxFadePlan(n, Math.max(1, (n.f1 != null ? Math.min(n.f1, stop) : stop) - n.f0));
+      const strikeAt = new Map(); if (plan) plan.forEach((q) => strikeAt.set(n.f0 + q.k, q));
+      let cur = plan ? plan.filter((q) => n.f0 + q.k <= start).pop() || plan[0] : null;   // the fade step in force at `start`
       let p = notePitch(n, start - n.f0);
-      push(start, sfxOnRegs(lane, o, p.midi, n.vol, p.xAdd));
+      push(start, sfxOnRegs(lane, o, p.midi, cur ? cur.vol : n.vol, p.xAdd, cur ? cur.env : null));
       let last = p.midi + ":" + p.xAdd;
       for (let f = start + 1; f < stop; f++) {
         p = notePitch(n, f - n.f0);
-        const key = p.midi + ":" + p.xAdd;
-        if (key !== last) { push(f, sfxPitchRegs(lane, o, p.midi, p.xAdd)); last = key; }
+        const key = p.midi + ":" + p.xAdd, q = strikeAt.get(f);
+        if (q) { push(f, sfxOnRegs(lane, o, p.midi, q.vol, p.xAdd, q.env)); last = key; }
+        else if (key !== last) { push(f, sfxPitchRegs(lane, o, p.midi, p.xAdd)); last = key; }
       }
       if (n.f1 != null && !n.ring && n.f1 < SX.end && n.f1 >= from && (!next || n.f1 < next.f0)) push(n.f1, sfxOffRegs(lane));
     });
@@ -3248,7 +3308,7 @@ function closeHeld(ts) {
   SX.end = Math.max(SX.end, n.f1);
 }
 function sfxNoteOn(midi, vel, key, ts) {
-  const lane = SX.recCh, o = SX.inst[lane];
+  const lane = SX.recCh, o = sfxCurInst(lane);
   sfxOnRegs(lane, o, midi + bendSemis).forEach(([r, v]) => W(r, v));
   if (SX.recording) closeHeld(ts);          // one note at a time per channel: a new key ends the held one
   SX.cur = { key, midi, note: null, ts };
@@ -3259,7 +3319,8 @@ function sfxNoteOn(midi, vel, key, ts) {
       if (SX.recWaitFirst) { SX.recWaitFirst = false; SX.recStart = ts; startSfxPlayback(SX.recFrame0, true); }
       f = sfxFrameNow(ts);
     }
-    const n = { id: SX.nextId++, ch: lane, f0: f, f1: null, midi, bend: bendSemis ? [[0, bendSemis]] : [] };
+    const n = { id: SX.nextId++, ch: lane, inst: SX.slot[lane], f0: f, f1: null, midi, bend: bendSemis ? [[0, bendSemis]] : [] };
+    if ($("sVel") && $("sVel").checked && vel) n.vol = Math.max(1, Math.min(15, Math.round((vel / 127) * 15)));
     if (SX.recMode === "exact") {
       const fixed = +$("sExactLen").value;
       if (fixed) { n.f1 = Math.max(f + 1, Math.min(f + fixed, laneNextStart(lane, f))); n.ring = sfxRingMode(); SX.exactCursor = n.f1; }
@@ -3289,7 +3350,7 @@ function sfxBend(semis, ts) {
   bendSemis = semis;
   if (curTab === "sfx" && SX.cur) sfxLiveChanged();
   if (curTab !== "sfx" || !SX.cur) return;
-  sfxPitchRegs(SX.recCh, SX.inst[SX.recCh], SX.cur.midi + semis).forEach(([r, v]) => W(r, v));
+  sfxPitchRegs(SX.recCh, sfxCurInst(SX.recCh), SX.cur.midi + semis).forEach(([r, v]) => W(r, v));
   const n = SX.cur.note;
   if (n && SX.recording && n.f1 == null) {
     const df = Math.max(0, Math.round((ts - SX.cur.ts) / Core.FRAME_MS));
@@ -3305,6 +3366,7 @@ function sfxNormalize() {
     const ns = laneNotes(lane);
     ns.forEach((n, i) => {
       const next = ns[i + 1], nx = next ? next.f0 : Infinity;
+      if (n.inst == null || n.inst >= sfxList(lane).length) n.inst = Math.min(SX.slot[lane] | 0, sfxList(lane).length - 1);
       if (n.f1 == null) { n.f1 = Math.max(n.f0 + 1, Math.min(nx, SX.end)); n.ring = true; }
       if (n.f1 > nx) n.f1 = nx;
       if (n.f1 <= n.f0) (drop = drop || new Set()).add(n.id);   // never heard (another note starts on the same frame)
@@ -3516,11 +3578,92 @@ function sfxTrimElse() {
   sfxMsg(`Kept ${what}: ${SX.end} frames (${(SX.end / 59.7275).toFixed(2)} s), cut ${Math.max(0, before - SX.end)}. Ctrl/Cmd+Z undoes.`, true);
 }
 $("sTrimElse").onclick = sfxTrimElse;
-$("sExport").onclick = () => {
-  if (!SX.notes.length) { $("sInfo").textContent = "Record something first"; return; }
-  const { events, length } = renderSfx(0);
-  download(Core.buildVGM(events, length), fileSafe($("sName").value, "sfx") + ".vgm");
-};
+// ---- Save as .vgm (GB Studio sound effect). Same as the .uge: the desktop app and Chrome/Edge link the file you save,
+// so Ctrl+S overwrites it in place (save it in <your project>/assets/sounds). Other browsers download it.
+let vgmHandle = null;
+function updateSfxLinked() {
+  const el = $("sLinked"); if (!el) return;
+  if (vgmHandle) { el.textContent = "🔗 " + vgmHandle.name + " — Ctrl+S saves here"; el.classList.remove("hidden"); } else el.classList.add("hidden");
+  if (window.froggyDesktop && window.froggyDesktop.linkVgm) window.froggyDesktop.linkVgm(vgmHandle && vgmHandle.path ? { path: vgmHandle.path, name: vgmHandle.name, sfx: $("sName").value } : null);
+}
+async function saveVGM(asNew) {
+  if (SX.recording) sfxStop();
+  if (!SX.notes.length) { sfStatus("Record or draw something first."); return; }
+  const { events, length } = renderSfx(0), bytes = Core.buildVGM(events, length), name = fileSafe($("sName").value, "sfx") + ".vgm";
+  const done = (nm) => { sfStatus(`Saved ${nm} at ${new Date().toLocaleTimeString()} ✓`); showSfxWarnings(true); };
+  if (window.froggyDesktop && window.froggyDesktop.saveVgm) {
+    try {
+      const r = await window.froggyDesktop.saveVgm({ bytes, suggestedName: name, path: vgmHandle && vgmHandle.path && !asNew ? vgmHandle.path : null });
+      if (r.canceled) return;
+      vgmHandle = { name: r.name, path: r.path }; updateSfxLinked(); done(r.name);
+    } catch (err) { sfStatus("Couldn't save the .vgm: " + err.message); }
+    return;
+  }
+  if (!canPickFiles) { download(bytes, name); sfStatus(`Downloaded ${name} — move it into your GB Studio project's assets/sounds folder.`); showSfxWarnings(true); return; }
+  try {
+    if (!vgmHandle || asNew) vgmHandle = await window.showSaveFilePicker({ id: "froggy-vgm", suggestedName: name, types: [{ description: "VGM sound effect (GB Studio sound)", accept: { "application/octet-stream": [".vgm"] } }] });
+    const w = await vgmHandle.createWritable(); await w.write(bytes); await w.close();
+    updateSfxLinked(); done(vgmHandle.name);
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    vgmHandle = null; updateSfxLinked(); download(bytes, name); sfStatus(`Couldn't write the file directly (${err.message}); downloaded ${name} instead.`);
+  }
+}
+$("sExport").onclick = () => saveVGM(false);
+$("sfSaveVgm").onclick = () => saveVGM(false);
+$("sfSaveVgmAs").onclick = () => saveVGM(true);
+// ---- Effect checks: shown after every .vgm save (they never block it) and from 🩺 Check effect
+function sfxChecks() {
+  const out = [];
+  if (!SX.notes.length) return [{ title: "The effect is empty", text: "There are no notes yet, so the .vgm would be silent. Record or draw some notes first." }];
+  const { first, last } = audibleRange();
+  if (last < 0) out.push({ title: "The effect is silent", text: "Nothing can be heard: every note may be at volume 0 or cut off. Check the note volumes and the channel sounds." });
+  else if (first > 2) out.push({
+    title: `The effect starts with ${first} frames of silence (${(first / 59.7275).toFixed(2)} s)`,
+    text: "In game the sound plays that much later than the moment it's triggered, which feels laggy on a hit or a jump. Suggested fix: ✂ Trim silence, or use the button.",
+    fixLabel: "Trim the silence", fix: () => { $("sTrim").click(); return "Trimmed the silence."; }, noUndo: true,
+  });
+  const lanes = [...new Set(SX.notes.map((q) => q.ch))].sort(), MUS = { 0: "Duty 1 (usually the melody)", 1: "Duty 2", 3: "Noise (drums)" };
+  const secs = SX.end / 59.7275;
+  if (secs > 2) out.push({
+    title: `The effect is long: ${secs.toFixed(1)} seconds`,
+    text: `While a sound effect plays, GB Studio mutes the music on the channels it uses: here ${lanes.map((l) => MUS[l]).join(", ")}. That gap is easy to hear in a long effect. Suggested fixes: ✂ Trim silence, shorten the tail, or move notes onto fewer channels.`,
+  });
+  else if (lanes.includes(0) && secs > 0.75 && lanes.length === 1) out.push({
+    title: "Pulse 1 mutes the music's melody while it plays",
+    text: `This effect only uses Pulse 1, which silences the music's Duty 1 (usually the melody) for ${secs.toFixed(2)} s. If it doesn't need pitch sweep, moving it to Pulse 2 mutes the harmony instead, which players notice less.`,
+    fixLabel: "Move everything to Pulse 2", fix: () => { sfxSel.clear(); SX.notes.forEach((q) => sfxSel.add(q.id)); sfxToLane(1, false); return "Moved the effect to Pulse 2."; }, noUndo: true,
+  });
+  const cutOff = () => { const e0 = SX.end; SX.end = e0 + 60; const l2 = audibleRange().last; SX.end = e0; return l2 > e0 + 1; };   // would it keep sounding?
+  if (last >= 0 && last >= SX.end - 2 && cutOff()) out.push({
+    title: "The sound is still playing when the effect ends",
+    text: "The last note is cut off abruptly at the end of the effect, which can click. Suggested fix: make the effect a little longer so the note can fade out, or use the button.",
+    fixLabel: "Add 12 frames at the end", fix: () => { SX.end += 12; return "The effect is 12 frames longer."; },
+  });
+  return out;
+}
+function showSfxWarnings(afterSave, fromButton) {
+  const list = sfxChecks(), box = $("sfxWarn");
+  if (!list.length) {
+    if (fromButton) { box.innerHTML = `<b style="color:#b9d98a">✓ No problems found.</b> <span class="hint">The effect starts right away, isn't too long and ends cleanly.</span>`; box.style.borderColor = "#6f8f3a"; box.classList.remove("hidden"); clearTimeout(showSfxWarnings.t); showSfxWarnings.t = setTimeout(() => box.classList.add("hidden"), 5000); }
+    else box.classList.add("hidden");
+    return;
+  }
+  clearTimeout(showSfxWarnings.t);
+  box.style.borderColor = "#e0b44c";
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b style="color:#e0b44c">⚠ ${afterSave ? "Saved, but " : ""}${list.length} thing${list.length > 1 ? "s" : ""} may cause trouble in GB Studio</b><button id="sfxWarnClose" title="Hide these warnings">✕</button></div>`
+    + list.map((w, i) => `<div style="margin-top:10px"><div><b>${w.title}</b></div><div class="hint" style="margin:4px 0 6px">${w.text}</div>${w.fix ? `<button data-sfxfix="${i}">🔧 ${w.fixLabel}</button>` : ""}</div>`).join("");
+  box.classList.remove("hidden");
+  $("sfxWarnClose").onclick = () => box.classList.add("hidden");
+  box.querySelectorAll("[data-sfxfix]").forEach((b) => (b.onclick = () => {
+    const w = list[+b.dataset.sfxfix];
+    if (!w.noUndo) sfxPushUndo();
+    const msg = w.fix(); sfxChanged();
+    showSfxWarnings(false, true);
+    sfStatus(`${msg} Press Ctrl+S to save the fixed effect (Ctrl+Z undoes).`);
+  }));
+}
+$("sfCheck").onclick = () => showSfxWarnings(false, true);
 function updateSfxInfo() {
   if (SX.recording) return;
   $("sInfo").textContent = SX.notes.length ? `${SX.end} frames · ${(SX.end / 59.7275).toFixed(2)} s · ${SX.notes.length} note${SX.notes.length > 1 ? "s" : ""}` : "No take yet";
@@ -3537,7 +3680,7 @@ let sfxScrubbing = false, sfxScrubTimer = null;
 function sfxAuditionAt(f) {
   for (const lane of SFX_LANES) {
     const ns = laneNotes(lane), i = ns.findIndex((n, j) => n.f0 <= f && f < noteStop(n, ns[j + 1]));
-    if (i >= 0) { const n = ns[i], p = notePitch(n, f - n.f0); sfxOnRegs(lane, SX.inst[lane], p.midi, n.vol, p.xAdd).forEach(([r, v]) => W(r, v)); }
+    if (i >= 0) { const n = ns[i], p = notePitch(n, f - n.f0); sfxOnRegs(lane, sfxInstOf(n), p.midi, n.vol, p.xAdd).forEach(([r, v]) => W(r, v)); }
     else sfxOffRegs(lane).forEach(([r, v]) => W(r, v));
   }
   clearTimeout(sfxScrubTimer);
@@ -3670,6 +3813,13 @@ function drawSfx() {
       g.fillStyle = col; g.globalAlpha = echo ? (selected ? 0.75 : 0.42) : selected ? 1 : 0.88;
       g.fillRect(x, echo ? y + bh * 0.2 : y, bw, echo ? bh * 0.6 : bh); g.globalAlpha = 1;
       if (n.vol != null && !echo) { g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x, y, bw * (1 - n.vol / 15), bh); }
+      if (n.fade) {   // a dark wedge where the note is quiet: right side for a fade out, left for a fade in, both for a swell
+        g.fillStyle = "rgba(0,0,0,0.5)"; g.beginPath();
+        if (n.fade.type === "out") { g.moveTo(x, y); g.lineTo(x + bw, y); g.lineTo(x + bw, y + bh); }
+        else if (n.fade.type === "in") { g.moveTo(x, y); g.lineTo(x + bw, y); g.lineTo(x, y + bh); }
+        else { g.moveTo(x, y); g.lineTo(x + bw, y); g.lineTo(x + bw, y + bh); g.lineTo(x + bw / 2, y); g.lineTo(x, y + bh); }
+        g.closePath(); g.fill();
+      }
       if (n.bend && n.bend.length) {
         g.strokeStyle = "#ffffff"; g.globalAlpha = 0.75; g.lineWidth = 1.5; g.beginPath();
         let semis = 0; g.moveTo(x, sNoteY(lane, n.midi));
@@ -3786,7 +3936,7 @@ function sfxPlan(base, ids, dF, dSemi, toLane) {
   if (!sel.length) return null;
   dF = Math.max(-Math.min(...sel.map((n) => n.f0)), dF);
   if (dSemi && sel.some((n) => n.midi + dSemi < 24 || n.midi + dSemi > 108)) return null;
-  const moved = sel.map((n) => ({ ...n, ch: toLane != null ? toLane : n.ch, f0: n.f0 + dF, f1: sNoteEnd(n) + dF, midi: n.midi + dSemi }));
+  const moved = sel.map((n) => ({ ...n, ch: toLane != null ? toLane : n.ch, inst: toLane != null ? sfxSlotFor(n, toLane) : n.inst, f0: n.f0 + dF, f1: sNoteEnd(n) + dF, midi: n.midi + dSemi }));
   const stay = base.filter((n) => !ids.has(n.id));
   const bad = moved.some((m, i) => stay.some((s) => s.ch === m.ch && sOverlap(m, s)) || moved.some((o, j) => j !== i && o.ch === m.ch && sOverlap(m, o)));
   if (bad) return { invalid: true, ghosts: moved };
@@ -3799,7 +3949,7 @@ function sfxApplyMove(dF, dSemi) {
   if (!res) return;
   if (res.invalid) { sfxMsg("Can't move there: it would land on another note (one note at a time per channel)."); return; }
   sfxPushUndo(before); SX.notes = res.notes; sfxGrowEnd();
-  if (dSemi) { const n = SX.notes.find((x) => sfxSel.has(x.id)); sfxAudition(n.ch, n.midi, n.vol); }
+  if (dSemi) { const n = SX.notes.find((x) => sfxSel.has(x.id)); sfxAudition(n.ch, n.midi, n.vol, sfxInstOf(n)); }
   const first = Math.min(...SX.notes.filter((n) => sfxSel.has(n.id)).map((n) => n.f0));
   if (first < SV.x0 || first > SV.x0 + sfxVis()) SV.x0 = Math.max(0, first - 4);
   sfxChanged();
@@ -3810,9 +3960,9 @@ function sfxDeleteSelected() {
   SX.notes = SX.notes.filter((n) => !sfxSel.has(n.id));
   sfxSel.clear(); sfxChanged();
 }
-function sfxAudition(lane, midi, vol) {
+function sfxAudition(lane, midi, vol, o) {
   if (!ensureAudio() || SX.playing || SX.cur) return;
-  sfxOnRegs(lane, SX.inst[lane], midi, vol).forEach(([r, v]) => W(r, v));
+  sfxOnRegs(lane, o || sfxCurInst(lane), midi, vol).forEach(([r, v]) => W(r, v));
   clearTimeout(sfxAudition.t); sfxAudition.t = setTimeout(() => { if (!SX.playing && !SX.cur) sfxOffRegs(lane).forEach(([r, v]) => W(r, v)); }, 200);
 }
 
@@ -3897,7 +4047,7 @@ sfxCanvas.addEventListener("pointerdown", (e) => {
     } else {
       if (!sfxSel.has(hit.id)) { sfxSel.clear(); sfxSel.add(hit.id); }
       sfxDrag = { mode: "move", x0: x, y0: y, a0: sfAt(x), top0: SV.top, base: sfxSnapshot(), baseSel: new Set(sfxSel), d: 0, dp: 0, lane: hit.ch };
-      const n = SX.notes.find((q) => q.id === hit.id); if (n) sfxAudition(n.ch, n.midi, n.vol);
+      const n = SX.notes.find((q) => q.id === hit.id); if (n) sfxAudition(n.ch, n.midi, n.vol, sfxInstOf(n));
     }
     sfxCanvas.style.cursor = sfxDrag.mode === "resize" ? "ew-resize" : "grabbing";
   } else if (SV.lane !== "all" && SV.tool === "draw" && !e.shiftKey) {
@@ -3906,7 +4056,7 @@ sfxCanvas.addEventListener("pointerdown", (e) => {
     if (m < SFX_LO || m > sfxHi(lane)) { SV.fitLock = null; return; }
     if (sfxLaneBusy(lane, f)) { sfxMsg(`${SFX_LANE_NAMES[lane]} is already playing a note there. Pick an empty spot, or shorten that note first.`); SV.fitLock = null; return; }
     const before = sfxSnapshot();
-    const n = { id: SX.nextId++, ch: lane, f0: f, f1: Math.max(f + 1, Math.min(f + len, laneNextStart(lane, f))), midi: m, bend: [], ring: sfxRingMode() };
+    const n = { id: SX.nextId++, ch: lane, inst: SX.slot[lane], f0: f, f1: Math.max(f + 1, Math.min(f + len, laneNextStart(lane, f))), midi: m, bend: [], ring: sfxRingMode() };
     SX.notes.push(n); sfxSel.clear(); sfxSel.add(n.id);
     sfxPushUndo(before);
     sfxDrag = { mode: "resize", id: n.id, base: before, placed: true, changed: true, undoPushed: true, startX: x, len };
@@ -3973,7 +4123,7 @@ function sfxPtrMove(e) {
     if (res) {
       const pitchChanged = dp !== sfxDrag.dp;
       sfxDrag.invalid = false; sfxDrag.ghosts = null; SX.notes = res.notes; sfxDrag.d = d; sfxDrag.dp = dp;
-      if (pitchChanged) { const n = SX.notes.find((q) => sfxSel.has(q.id)); if (n) sfxAudition(n.ch, n.midi, n.vol); }
+      if (pitchChanged) { const n = SX.notes.find((q) => sfxSel.has(q.id)); if (n) sfxAudition(n.ch, n.midi, n.vol, sfxInstOf(n)); }
       drawSfx();
     }
   } else if (sfxDrag.mode === "resize") {
@@ -4098,16 +4248,16 @@ document.body.appendChild(sfxMenu);
 const hideSfxMenu = () => sfxMenu.classList.add("hidden");
 document.addEventListener("pointerdown", (e) => { if (!sfxMenu.contains(e.target)) hideSfxMenu(); }, true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideSfxMenu(); });
-window.addEventListener("scroll", hideSfxMenu, true);
+window.addEventListener("scroll", (e) => { const mx = menuScrollCloses.x, my = menuScrollCloses.y; const c = menuScrollCloses(sfxMenu, e); if (e.target === document) { menuScrollCloses.x = mx; menuScrollCloses.y = my; c && (menuScrollCloses.x = scrollX, menuScrollCloses.y = scrollY); } if (c) hideSfxMenu(); }, true);
 const sfxSelected = () => SX.notes.filter((n) => sfxSel.has(n.id)).sort((a, b) => a.f0 - b.f0 || a.ch - b.ch);
 /** Put clones (copy) or the notes themselves (move) at new places. place(n, i) returns {ch, f0}. Refuses on overlap. */
-function sfxPlaceNotes(place, copy, verb) {
-  const src = sfxSelected(); if (!src.length) { sfxMsg("Select some notes first."); return false; }
+function sfxPlaceNotes(place, copy, verb, list) {
+  const src = list || sfxSelected(); if (!src.length) { sfxMsg("Select some notes first."); return false; }
   const ids = new Set(src.map((n) => n.id));
   const moved = src.map((n, i) => {
-    const p = place(n, i), len = sNoteEnd(n) - n.f0;
+    const p = place(n, i), len = p.len != null ? p.len : sNoteEnd(n) - n.f0;
     let midi = n.midi; if (p.ch === 3 && midi > sfxHi(3)) midi = sfxHi(3);
-    return { ...JSON.parse(JSON.stringify(n)), ch: p.ch, f0: p.f0, f1: p.f0 + len, midi, fx: n.fx && !(p.ch === 3 && n.fx.type === "vib") ? { ...n.fx } : null, tag: copy ? undefined : n.tag };
+    return { ...JSON.parse(JSON.stringify(n)), ch: p.ch, inst: sfxSlotFor(n, p.ch), f0: p.f0, f1: p.f0 + len, midi, fx: n.fx && !(p.ch === 3 && n.fx.type === "vib") ? { ...n.fx } : null, tag: copy ? undefined : n.tag };
   });
   if (moved.some((m) => m.f0 < 0)) { sfxMsg(`Can't ${verb} there: some notes would land before the start.`); return false; }
   const stay = copy ? SX.notes : SX.notes.filter((n) => !ids.has(n.id));
@@ -4127,6 +4277,29 @@ function sfxToLane(tgt, copy) {
   const r = sfxPlaceNotes((n) => ({ ch: tgt, f0: n.f0 }), copy, copy ? "copy" : "move");
   if (r) { if (SV.lane !== "all" && SV.lane !== tgt) sfxSetView(tgt); sfxMsg(`${copy ? "Copied" : "Moved"} ${r.length} note${r.length > 1 ? "s" : ""} to ${SFX_LANE_NAMES[tgt]}. Ctrl/Cmd+Z undoes.`, true); }
 }
+/** Cascade: move notes along the timeline (by frames; stagger = each next start moves N more) and/or change each note's
+ *  length, rippling later notes so the gaps stay the same. scope "channels" = every note on `lanes`. each = count per channel. */
+function sfxCascade(by, stagger, addLen, scope, lanes, each) {
+  let items = sfxSelected();
+  if (scope === "channels") { const set = new Set(lanes && lanes.length ? lanes : items.map((q) => q.ch)); items = SX.notes.filter((q) => set.has(q.ch)).sort((a, b) => a.f0 - b.f0 || a.ch - b.ch); }
+  if (!items.length) { sfxMsg(scope === "channels" ? "Those channels have no notes." : "Select some notes first."); return; }
+  by = by | 0; addLen = addLen | 0; if (!by && !addLen) return;
+  const lenOf = (q) => Math.max(1, sNoteEnd(q) - q.f0);
+  const groups = each ? [...new Set(items.map((q) => q.ch))].map((l) => items.filter((q) => q.ch === l)) : [items];
+  const place = new Map();
+  for (const grp of groups) {
+    const starts = [...new Set(grp.map((q) => q.f0))].sort((a, b) => a - b);
+    const delta = starts.map((st) => Math.max(...grp.filter((q) => q.f0 === st).map((q) => Math.max(1, lenOf(q) + addLen) - lenOf(q))));
+    const before = starts.map((_, i) => delta.slice(0, i).reduce((x, y) => x + y, 0));
+    for (const q of grp) { const k = starts.indexOf(q.f0); place.set(q.id, { ch: q.ch, f0: q.f0 + (stagger ? by * (k + 1) : by) + before[k], len: Math.max(1, lenOf(q) + addLen) }); }
+  }
+  const r = sfxPlaceNotes((q) => place.get(q.id), false, "move", items);
+  if (!r) return;
+  const names = [...new Set(items.map((q) => q.ch))].map((l) => SFX_LANE_NAMES[l]);
+  const mv = by ? `moved ${by > 0 ? "later" : "earlier"} by ${stagger ? `${Math.abs(by)}, ${Math.abs(by) * 2}, ${Math.abs(by) * 3}… frames` : `${Math.abs(by)} frame${Math.abs(by) > 1 ? "s" : ""}`}` : "";
+  const lm = addLen > 0 ? `each ${addLen} frame${addLen > 1 ? "s" : ""} longer (later notes moved back to make room)` : addLen < 0 ? `each up to ${-addLen} frame${addLen < -1 ? "s" : ""} shorter (later notes moved up to close the gaps)` : "";
+  sfxMsg(`${r.length} note${r.length > 1 ? "s" : ""} on ${names.join(", ")}${each && names.length > 1 ? " (each channel on its own)" : ""} ${[mv, lm].filter(Boolean).join(", ")}. Ctrl/Cmd+Z undoes.`, true);
+}
 function showSfxMenu(cx, cy) {
   const src = sfxSelected(), n = src.length, lanes = new Set(src.map((q) => q.ch));
   const item = (label, fn, disabled, hint) => `<button class="ctxitem" ${disabled ? "disabled" : ""} data-sfn="${fn}" title="${hint || ""}">${label}</button>`;
@@ -4139,6 +4312,7 @@ function showSfxMenu(cx, cy) {
     ${item("Copy to frame…", "form:at", !n, "Copy the selected notes so they start at another frame")}
     ${item("Cascade notes (move along the timeline)…", "form:cascade", !n, "Move the selected notes later or earlier by a number of frames")}
     ${item("Volume…", "form:vol", !n, "Set how loud the selected notes play")}
+    ${item("Change sound ▸", "form:inst", !n, "Pick another sound slot for the selected notes")}
     ${item("⇄ Select inverted", "inv", false, "Select everything except what's selected now")}
     <div class="ctxsep"></div>
     ${item("Copy (Ctrl+C)", "clip", !n)}${item("Cut (Ctrl+X)", "cut", !n)}${item("Delete", "del", !n)}`;
@@ -4161,15 +4335,34 @@ function showSfxForm(kind) {
       <div class="row" style="gap:4px">${[[4, "25%"], [8, "50%"], [11, "75%"], [15, "100%"]].map(([v, t]) => `<button class="ctxitem" data-svolset="${v}" style="flex:1;text-align:center">${t}</button>`).join("")}</div>
       <div class="row"><button class="ctxitem ctxback" data-sform="back">◀ Back</button><button class="ctxitem" data-sform="voldef" title="Use the channel sound's own volume">Channel volume</button><button class="primary" data-sform="vol">Apply</button></div></div>`;
     const sl = $("sfVol"), lbl = $("sfVolLbl");
-    const preview = () => { lbl.textContent = `${sl.value} / 15`; if (f) sfxAudition(f.ch, f.midi, +sl.value); };
+    const preview = () => { lbl.textContent = `${sl.value} / 15`; if (f) sfxAudition(f.ch, f.midi, +sl.value, sfxInstOf(f)); };
     sl.addEventListener("input", preview);
     sfxMenu.querySelectorAll("[data-svolset]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); sl.value = b.dataset.svolset; preview(); }));
+  } else if (kind === "inst") {
+    // one list per sound type in the selection (Pulse 1 and Pulse 2 share the pulse list)
+    const types = [...new Set(src.map((q) => SFX_TYPE(q.ch)))];
+    sfxMenu.innerHTML = `<div class="ctxhead">Change sound: ${nn}</div>`
+      + types.map((t) => {
+        const mine = src.filter((q) => SFX_TYPE(q.ch) === t), cur = new Set(mine.map((q) => q.inst)), list = SX.bank[t];
+        return `<div class="ctxlabel">${t === "pulse" ? "Pulse 1 & 2" : "Noise"} sounds${types.length > 1 ? ` (${mine.length} note${mine.length > 1 ? "s" : ""})` : ""}</div>`
+          + list.map((o, i) => `<button class="ctxitem" data-sform="inst" data-itype="${t}" data-iidx="${i}" title="Use ${(o.name || "").replace(/"/g, "&quot;")} for these notes">${cur.size === 1 && cur.has(i) ? "✓ " : "<span style='display:inline-block;width:1.1em'></span>"}${String(i + 1).padStart(2, "0")} · ${(o.name || `Sound ${i + 1}`).replace(/</g, "&lt;")}</button>`).join("");
+      }).join("")
+      + `<div class="row" style="margin-top:6px"><button class="ctxitem ctxback" data-sform="back">◀ Back</button></div>`;
+    const r = sfxMenu.getBoundingClientRect();
+    if (r.bottom > window.innerHeight - 8) sfxMenu.style.top = Math.max(8, window.innerHeight - r.height - 8) + "px";
+    return;
   } else {
+    const pre = showSfxForm.preScope; showSfxForm.preScope = null;
     sfxMenu.innerHTML = `<div class="ctxhead">Cascade: move ${nn} along the timeline</div>
       <div class="ctxform"><label>Move later by (frames; negative = earlier) <input id="sfBy" type="number" min="-999" max="999" value="6"></label>
       <label>How <select id="sfMode"><option value="all">All notes by the same amount</option><option value="stagger">Stagger: each next note moves N more</option></select></label>
-      <div class="hint">60 frames = 1 second, 6 frames = 0.1 s.</div>
+      <label>Also change each note's length by (frames; negative = shorter) <input id="sfLen" type="number" min="-240" max="240" value="0"></label>
+      <label>Notes <select id="sfScope"><option value="sel">The ${nn} selected</option><option value="channels" ${pre ? "selected" : ""}>Every note on these channels:</option></select></label>
+      <div id="sfChans" class="row" style="gap:12px;${pre ? "" : "display:none"}">${SFX_LANES.map((l) => `<label class="inline"><input type="checkbox" data-sfch="${l}" ${src.some((q) => q.ch === l) ? "checked" : ""}><span class="ctxdot" style="background:${SFX_LANE_COLORS[l]}"></span>${SFX_LANE_NAMES[l]}</label>`).join("")}</div>
+      <label>Channels <select id="sfEach"><option value="together">Together (channels stay in step)</option><option value="each">Each channel on its own</option></select></label>
+      <div class="hint">60 frames = 1 second, 6 frames = 0.1 s. A length change stretches or squeezes the effect: each note grows (or shrinks, never below 1 frame) and every later note moves by the same amount, so the gaps stay the same. "Each channel on its own" counts the stagger and the length change separately on every channel; "Together" counts them across the channels so they stay lined up. Use 0 frames to change length only.</div>
       <div class="row"><button class="ctxitem ctxback" data-sform="back">◀ Back</button><button class="primary" data-sform="cascade">Apply</button></div></div>`;
+    $("sfScope").onchange = () => { $("sfChans").style.display = $("sfScope").value === "channels" ? "" : "none"; };
   }
   const f = sfxMenu.querySelector("input"); if (f) { f.focus(); f.select(); }
 }
@@ -4191,17 +4384,29 @@ sfxMenu.addEventListener("click", (e) => {
       sfxMsg(`${v == null ? "Channel volume" : `Volume ${v}/15`} on ${src.length} note${src.length > 1 ? "s" : ""}. Ctrl/Cmd+Z undoes.`, true);
     }
     if (k === "cascade") {
-      const by = clampInt($("sfBy").value, -999, 999, 6), st = $("sfMode").value === "stagger"; hideSfxMenu();
-      if (!by) return;
-      const starts = [...new Set(sfxSelected().map((n) => n.f0))];
-      const r = sfxPlaceNotes((n) => ({ ch: n.ch, f0: n.f0 + (st ? by * (starts.indexOf(n.f0) + 1) : by) }), false, "move");
-      if (r) sfxMsg(`Moved ${r.length} note${r.length > 1 ? "s" : ""} ${by > 0 ? "later" : "earlier"} by ${st ? `${Math.abs(by)}, ${Math.abs(by) * 2}, ${Math.abs(by) * 3}… frames` : `${Math.abs(by)} frame${Math.abs(by) > 1 ? "s" : ""}`}. Ctrl/Cmd+Z undoes.`, true);
+      const by = clampInt($("sfBy").value, -999, 999, 6), st = $("sfMode").value === "stagger", ln = clampInt($("sfLen").value, -240, 240, 0), sc = $("sfScope").value;
+      const lanes = [...sfxMenu.querySelectorAll("[data-sfch]")].filter((x) => x.checked).map((x) => +x.dataset.sfch), each = $("sfEach").value === "each";
+      if (sc === "channels" && !lanes.length) { sfxMsg("Tick at least one channel to cascade."); return; }
+      hideSfxMenu(); sfxCascade(by, st, ln, sc, lanes, each);
+    }
+    if (k === "inst") {
+      const t = fb.dataset.itype, i = +fb.dataset.iidx, src = sfxSelected().filter((q) => SFX_TYPE(q.ch) === t); hideSfxMenu();
+      if (!src.length || !SX.bank[t][i]) return;
+      sfxPushUndo(); src.forEach((q) => { const old = q.inst; q.inst = i; SX.notes.forEach((x) => { if (x.tag === "echo" && x.echoOf === q.id && SFX_TYPE(x.ch) === t && x.inst === old) x.inst = i; }); });
+      sfxChanged(); sfxAudition(src[0].ch, src[0].midi, src[0].vol, sfxInstOf(src[0]));
+      sfxMsg(`${src.length} note${src.length > 1 ? "s" : ""} now use ${SX.bank[t][i].name || `sound ${i + 1}`}. Ctrl/Cmd+Z undoes.`, true);
     }
     return;
   }
   const b = e.target.closest("button[data-sfn]"); if (!b || b.disabled) return;
   const [fn, arg] = b.dataset.sfn.split(":");
   if (fn === "form") { e.stopPropagation(); showSfxForm(arg); return; }
+  if (fn === "lanecascade") {
+    e.stopPropagation();
+    const lanes = arg === "all" ? SFX_LANES : [+arg];
+    sfxSel.clear(); SX.notes.forEach((q) => { if (lanes.includes(q.ch)) sfxSel.add(q.id); }); drawSfx();
+    showSfxForm.preScope = true; showSfxForm("cascade"); return;
+  }
   hideSfxMenu();
   if (fn === "move") sfxToLane(+arg, false);
   else if (fn === "copy") sfxToLane(+arg, true);
@@ -4222,7 +4427,9 @@ document.querySelectorAll("#sViewTabs button").forEach((b) => b.addEventListener
   const which = b.dataset.lane, lanes = which === "all" ? SFX_LANES : [+which], n = SX.notes.filter((q) => lanes.includes(q.ch)).length;
   const name = which === "all" ? "All channels" : SFX_LANE_NAMES[+which];
   sfxMenu.innerHTML = `<div class="ctxhead">${which === "all" ? "" : `<span class="ctxdot" style="background:${SFX_LANE_COLORS[+which]}"></span>`}${name}</div>
-    <button class="ctxitem" data-sfn="lanedel:${which}" ${n ? "" : "disabled"} title="Delete every note on ${name} (Ctrl+Z undoes)">🗑 Delete all (${n} note${n === 1 ? "" : "s"})</button>`;
+    <button class="ctxitem" data-sfn="lanedel:${which}" ${n ? "" : "disabled"} title="Delete every note on ${name} (Ctrl+Z undoes)">🗑 Delete all (${n} note${n === 1 ? "" : "s"})</button>
+    <div class="ctxsep"></div>
+    <button class="ctxitem" data-sfn="lanecascade:${which}" ${n ? "" : "disabled"} title="Move and/or lengthen every note on ${name}">⇉ Cascade all notes…</button>`;
   sfxMenu.classList.remove("hidden");
   const r = sfxMenu.getBoundingClientRect();
   sfxMenu.style.left = Math.min(e.clientX, window.innerWidth - r.width - 8) + "px";
@@ -4261,6 +4468,11 @@ function sfxSelectInverted() {
 }
 $("sInvert").onclick = sfxSelectInverted;
 $("sRangeClear").onclick = () => sfxSetRange(null, "Selection cleared.");
+$("sRangeAuto").onclick = () => {
+  if (!SX.notes.length) { sfxMsg("There are no notes to fit the selection to."); return; }
+  const s0 = Math.min(...SX.notes.map((q) => q.f0)), e0 = Math.max(...SX.notes.map(sNoteEnd));
+  sfxSetRange({ s: s0, e: Math.max(s0 + 1, e0), inv: false }, `Selected frames ${s0}–${e0}: from the first note to the end of the last one. Play loops it.`);
+};
 const SRULER_H = 30;
 function drawSRuler() {
   const dpr = window.devicePixelRatio || 1, w = sRuler.clientWidth || 600, h = SRULER_H;
@@ -4400,14 +4612,63 @@ const SFX_FX_HELP = {
   xecho: "Copies the notes onto another channel, a few frames later and quieter, so the original keeps ringing underneath. It layers well. In game, every channel the effect uses briefly mutes that music channel.",
   arp: "Flips between the note and two others every frame so one channel sounds like a chord. It's great for power-ups and sparkles.",
   vib: "Wobbles the pitch while the note sounds. Only Pulse notes can use it.",
+  cascade: "Each note is followed by quieter copies of the notes that came before it on the same channel, so a run of notes trails off into itself. The first note can echo itself.",
+  nextrev: "Plays a quiet copy of the next note, either on the same channel after that note ends, or on another channel (with it or after it). It gives a run of notes a reverb tail without cutting them.",
+  fadeout: "The note fades to silence over its length. Stepped: it's re-struck a set number of times, each quieter. Smooth: the hardware volume envelope fades it (Pulse and Noise). The note can also be made longer.",
+  fadein: "The note starts quiet and gets louder until it reaches its own volume. Stepped or smooth, like Fade out.",
+  fadeinout: "The note swells up over its first half and fades away over the second half.",
 };
+// A gentle sound used for echoes: rounder tone, quieter. Added as a sound slot on first use (one per sound type).
+const SFX_SOFT = { pulse: { name: "Soft Echo", duty: 2, vol: 8, envUp: false, pace: 3, sweepTime: 0, sweepDown: false, sweepShift: 0, width7: false, len: null },
+  noise: { name: "Soft Echo", duty: 2, vol: 6, envUp: false, pace: 3, sweepTime: 0, sweepDown: false, sweepShift: 0, width7: false, len: null } };
+function sfxSoftSlot(lane) {
+  const t = SFX_TYPE(lane), list = SX.bank[t];
+  let i = list.findIndex((o) => o.name === "Soft Echo");
+  if (i < 0 && list.length < 15) { list.push({ ...SFX_SOFT[t] }); i = list.length - 1; renderSfxCards(); }
+  return i;   // -1 = no room: keep the note's own sound
+}
+const sfxRealNotes = (lane) => laneNotes(lane).filter((q) => q.tag !== "echo");
+const SFX_FR = (v) => `${v} (${(v / 59.7275).toFixed(2)} s)`;
+/** Insert n empty frames at frame `at` on every channel: later notes move back, notes playing across `at` get longer. */
+function sfxInsertFrames(at, n, skipId) {
+  for (const q of SX.notes) {
+    if (q.id === skipId) continue;
+    if (q.f0 >= at) { q.f0 += n; if (q.f1 != null) q.f1 += n; }
+    else if (q.f1 != null && q.f1 > at) q.f1 += n;
+  }
+  SX.end += n;
+  if (SX.range) { if (SX.range.s >= at) SX.range.s += n; if (SX.range.e > at) SX.range.e += n; updateSfxRangeUI(); }
+}
 function renderSfxFxParams() {
   const t = $("sfxFxType").value, box = $("sfxFxParams"); box.innerHTML = "";
   const sl = (opts, val) => sel(opts, val, () => {});
-  if (t === "echo") {
-    box.append(fxField("sfxRep", "Echoes", sl([1, 2, 3, 4, 5].map((v) => [v, v]), 3)));
-    box.append(fxField("sfxDelay", "Delay (frames)", sl([2, 3, 4, 6, 8, 10, 12, 16].map((v) => [v, `${v} (${(v / 59.7275).toFixed(2)} s)`]), 6)));
-    box.append(fxField("sfxDecay", "Fade", sl([[0.75, "Gentle (−25% each)"], [0.6, "Medium (−40%)"], [0.5, "Quick (−50%)"]], 0.6)));
+  if (t === "echo" || t === "cascade") {
+    box.append(fxField("sfxRep", "Echoes", sl([1, 2, 3, 4, 5, 6].map((v) => [v, v]), 3)));
+    box.append(fxField("sfxDelay", "Delay (frames)", sl([2, 3, 4, 6, 8, 10, 12, 16].map((v) => [v, SFX_FR(v)]), 6)));
+    box.append(fxField("sfxDecay", "Fade", sl([[0.75, "Gentle (−25% each)"], [0.6, "Medium (−40%)"], [0.5, "Quick (−50%)"]], t === "cascade" ? 0.75 : 0.6)));
+    box.append(fxField("sfxTone", "Echo sound", sl([["same", "Same sound as the note"], ["soft", "Soft & round (gentle)"]], "same")));
+    if (t === "cascade") { const fs = document.createElement("label"); fs.className = "inline"; fs.innerHTML = '<input id="sfxSelfFirst" type="checkbox" checked> First note echoes itself'; box.append(fs); }
+  } else if (t === "nextrev") {
+    box.append(fxField("sfxTarget", "Reverb onto", sl([["same", "Same channel"], [0, "Pulse 1"], [1, "Pulse 2"], [3, "Noise"]], "same")));
+    box.append(fxField("sfxWhen", "Starts", sl([["after", "When the next note ends"], ["with", "With the next note (other channel)"]], "after")));
+    box.append(fxField("sfxDelay", "Extra delay (frames)", sl([0, 2, 3, 4, 6, 8, 12].map((v) => [v, v === 0 ? "none" : SFX_FR(v)]), 0)));
+    box.append(fxField("sfxVol", "Reverb volume", sl([[0.75, "75%"], [0.5, "50%"], [0.35, "35%"], [0.25, "25%"]], 0.5)));
+    box.append(fxField("sfxRLen", "Length", sl([[0, "Same as the next note"], [2, "2 frames"], [4, "4 frames"], [6, "6 frames"], [12, "12 frames"], [-1, "Until the channel's next note"]], 0)));
+    box.append(fxField("sfxTone", "Reverb sound", sl([["same", "Same sound as the note"], ["soft", "Soft & round (gentle)"]], "soft")));
+  } else if (t === "fadeout" || t === "fadein" || t === "fadeinout") {
+    const style = sl([["step", "Stepped (set number of steps)"], ["smooth", "Smooth (hardware envelope)"]], "step");
+    box.append(fxField("sfxFStyle", "Style", style));
+    const steps = fxField("sfxFSteps", t === "fadeinout" ? "Steps (each way)" : "Steps", sl([2, 3, 4, 5, 6, 8, 12, 16].map((v) => [v, v]), 4));
+    box.append(steps);
+    const lenSel = sl([[0, "Keep as it is"], [1, "1 frame longer"], [2, "2 frames longer"], [4, "4 frames longer"], [6, "6 frames longer (0.1 s)"], [12, "12 frames longer (0.2 s)"], [30, "30 frames longer (0.5 s)"], [60, "60 frames longer (1 s)"]], 0);
+    box.append(fxField("sfxFLen", "Note length", lenSel));
+    const push = document.createElement("label"); push.className = "inline";
+    push.innerHTML = '<input id="sfxFPush" type="checkbox"> Push later notes back to make room (all channels)';
+    push.title = "Without this, a longer note stops where the next note on its channel starts. With it, everything after the note moves back by the extra length.";
+    box.append(push);
+    const syncPush = () => { push.style.display = +lenSel.value ? "" : "none"; };
+    lenSel.addEventListener("change", syncPush); syncPush();
+    style.addEventListener("change", () => { steps.style.display = style.value === "step" ? "" : "none"; });
   } else if (t === "xecho") {
     box.append(fxField("sfxTarget", "Echo onto", sl([[0, "Pulse 1"], [1, "Pulse 2"], [3, "Noise"]], 1)));
     box.append(fxField("sfxDelay", "Delay (frames)", sl([2, 3, 4, 6, 8, 10, 12, 16].map((v) => [v, `${v} (${(v / 59.7275).toFixed(2)} s)`]), 6)));
@@ -4428,7 +4689,7 @@ function updateSfxFxLabel() {
   $("sfxFxApply").textContent = n ? `Apply to ${n} selected note${n > 1 ? "s" : ""}` : "Select notes first";
   $("sfxFxApply").disabled = !n; $("sfxFxRemove").disabled = !n;
 }
-const sfxNoteVol = (n) => (n.vol != null ? n.vol : SX.inst[n.ch].vol);
+const sfxNoteVol = (n) => (n.vol != null ? n.vol : sfxInstOf(n).vol);
 $("sfxFxApply").onclick = () => {
   const t = $("sfxFxType").value, src = SX.notes.filter((n) => sfxSel.has(n.id));
   if (!src.length) return;
@@ -4445,11 +4706,61 @@ $("sfxFxApply").onclick = () => {
       for (let k = 1; k <= reps; k++) {
         const v = Math.round(sfxNoteVol(n) * (t === "echo" ? Math.pow(+$("sfxDecay").value, k) : +$("sfxVol").value));
         if (v < 1) break;
-        SX.notes.push({ id: SX.nextId++, ch: tgt, f0: n.f0 + k * d, f1: dur != null ? n.f0 + k * d + dur : null, midi: n.midi, bend: JSON.parse(JSON.stringify(n.bend || [])), fx: n.fx ? { ...n.fx } : null, vol: v, tag: "echo", echoOf: n.id });
+        const si = t === "echo" && $("sfxTone").value === "soft" ? sfxSoftSlot(tgt) : -1;
+        SX.notes.push({ id: SX.nextId++, ch: tgt, inst: si >= 0 ? si : sfxSlotFor(n, tgt), f0: n.f0 + k * d, f1: dur != null ? n.f0 + k * d + dur : null, midi: n.midi, bend: JSON.parse(JSON.stringify(n.bend || [])), fx: n.fx ? { ...n.fx } : null, vol: v, tag: "echo", echoOf: n.id });
         placed++;
       }
     }
     SX.end = Math.max(SX.end, ...SX.notes.map((n) => (n.f1 != null ? n.f1 : n.f0 + 1)));
+  } else if (t === "cascade") {
+    const d = +$("sfxDelay").value, reps = +$("sfxRep").value, decay = +$("sfxDecay").value, soft = $("sfxTone").value === "soft", self = $("sfxSelfFirst").checked;
+    const real = Object.fromEntries(SFX_LANES.map((l) => [l, sfxRealNotes(l).map((q) => JSON.parse(JSON.stringify(q)))]));   // as it was before
+    for (const n of src) {
+      if (n.tag === "echo") { skipped++; continue; }
+      SX.notes = SX.notes.filter((x) => !(x.tag === "echo" && x.echoOf === n.id && x.ch === n.ch));
+      const line = real[n.ch], idx = line.findIndex((q) => q.id === n.id), stop = idx + 1 < line.length ? line[idx + 1].f0 : SX.end;
+      for (let k = 1; k <= reps; k++) {
+        const f = n.f0 + k * d;
+        if (f >= stop) { skipped += reps - k + 1; break; }
+        const sq = idx - k >= 0 ? line[idx - k] : self && idx === 0 && k === 1 ? n : null;
+        if (!sq) continue;
+        const v = Math.round(sfxNoteVol(sq) * Math.pow(decay, k)); if (v < 1) break;
+        const si = soft ? sfxSoftSlot(n.ch) : -1;
+        SX.notes.push({ id: SX.nextId++, ch: n.ch, inst: si >= 0 ? si : sq.inst, f0: f, f1: Math.min(stop, f + Math.max(1, sNoteEnd(sq) - sq.f0)), midi: sq.midi, bend: JSON.parse(JSON.stringify(sq.bend || [])), fx: sq.fx ? { ...sq.fx } : null, vol: v, tag: "echo", echoOf: n.id });
+        placed++;
+      }
+    }
+  } else if (t === "nextrev") {
+    const tv = $("sfxTarget").value, when = $("sfxWhen").value, d = +$("sfxDelay").value, ratio = +$("sfxVol").value, rlen = +$("sfxRLen").value, soft = $("sfxTone").value === "soft";
+    const real = Object.fromEntries(SFX_LANES.map((l) => [l, sfxRealNotes(l)]));
+    for (const n of src) {
+      const tgt = tv === "same" ? n.ch : +tv;
+      if ((n.ch === 3) !== (tgt === 3)) { skipped++; continue; }                  // noise and pulse don't mix
+      const line = real[n.ch], idx = line.findIndex((q) => q.id === n.id), nx = line[idx + 1];
+      if (!nx) { skipped++; continue; }                                          // no next note
+      const f = (when === "with" && tgt !== n.ch ? nx.f0 : sNoteEnd(nx)) + d;
+      if (sfxLaneBusy(tgt, f)) { skipped++; continue; }                           // spot taken
+      SX.notes = SX.notes.filter((x) => !(x.tag === "echo" && x.echoOf === n.id && x.ch === tgt));
+      const free = Math.min(laneNextStart(tgt, f), SX.end + 240), len = rlen === -1 ? free - f : rlen === 0 ? Math.max(1, sNoteEnd(nx) - nx.f0) : rlen;
+      const si = soft ? sfxSoftSlot(tgt) : -1;
+      SX.notes.push({ id: SX.nextId++, ch: tgt, inst: si >= 0 ? si : sfxSlotFor(nx, tgt), f0: f, f1: Math.min(free, f + Math.max(1, len)), midi: tgt === 3 ? Math.min(sfxHi(3), nx.midi) : nx.midi, bend: JSON.parse(JSON.stringify(nx.bend || [])), fx: nx.fx && !(tgt === 3 && nx.fx.type === "vib") ? { ...nx.fx } : null, vol: Math.max(1, Math.round(sfxNoteVol(nx) * ratio)), tag: "echo", echoOf: n.id });
+      placed++;
+    }
+    sfxGrowEnd();
+  } else if (t === "fadeout" || t === "fadein" || t === "fadeinout") {
+    const type = t === "fadeout" ? "out" : t === "fadein" ? "in" : "inout", style = $("sfxFStyle").value, steps = +$("sfxFSteps").value, ext = +$("sfxFLen").value, push = ext > 0 && $("sfxFPush").checked;
+    const order = src.slice().sort((a, b) => b.f0 - a.f0);   // pushing inserts time: work from the last note back
+    for (const n of order) {
+      if (ext) {
+        const end = sNoteEnd(n);
+        if (push) { sfxInsertFrames(end, ext, n.id); n.f1 = end + ext; }
+        else { const want = Math.min(laneNextStart(n.ch, n.f0, n.id), end + ext); if (want > end) n.f1 = want; }
+        SX.end = Math.max(SX.end, n.f1);
+      }
+      if (sNoteEnd(n) - n.f0 < 2 && style === "step") { skipped++; continue; }
+      n.fade = { type, style, steps };
+      placed++;
+    }
   } else {
     for (const n of src) {
       if (t === "vib" && n.ch === 3) { skipped++; continue; }
@@ -4464,7 +4775,7 @@ $("sfxFxRemove").onclick = () => {
   const ids = new Set(sfxSel); if (!ids.size) return;
   sfxPushUndo();
   const before = SX.notes.length; let n = 0;
-  SX.notes.forEach((x) => { if (ids.has(x.id) && x.fx) { x.fx = null; n++; } });
+  SX.notes.forEach((x) => { if (ids.has(x.id) && x.fx) { x.fx = null; n++; } if (ids.has(x.id) && x.fade) { delete x.fade; n++; } });
   SX.notes = SX.notes.filter((x) => !(x.tag === "echo" && ids.has(x.echoOf)));
   n += before - SX.notes.length;
   sfxChanged();
@@ -4491,26 +4802,37 @@ function renderSfxCards() {
   const open = [...box.querySelectorAll("details.info")].map((d) => d.open);
   box.innerHTML = "";
   SFX_LANES.forEach((lane, li) => {
-    const o = SX.inst[lane];
+    const list = sfxList(lane);
+    if ((SX.slot[lane] | 0) >= list.length) SX.slot[lane] = 0;
+    const o = list[SX.slot[lane]];
     const card = document.createElement("div"); card.className = "sub";
     if (lane === SX.recCh) card.style.borderColor = "var(--accent)";
     const title = document.createElement("div"); title.className = "cardhead";
     title.innerHTML = `<span class="chname" style="color:${SFX_LANE_COLORS[lane]}">${SFX_LANE_NAMES[lane]}</span><span class="hint">· ${SFX_INFO[lane].role}</span>`;
     card.appendChild(title);
     const head = document.createElement("div"); head.className = "cardhead"; head.style.marginTop = "6px";
-    const presets = SFX_PRESETS.filter((p) => (lane === 3 ? p.ch === 3 : p.ch !== 3 && (lane === 0 || !p.o.sweepShift)));
-    const pre = sel([["", "★ Load a preset sound…"], ...presets.map((p) => [p.id, p.name])], "", (v) => {
-      const p = SFX_PRESETS.find((x) => x.id === v); if (!p) return;
-      SX.inst[lane] = { ...sfxDefaultInst()[lane], envUp: false, sweepTime: 0, sweepDown: false, sweepShift: 0, len: null, ...p.o };
-      $("sPresetTip").textContent = `${p.name}: ${p.tip}`;
-      renderSfxCards(); sfxTest(lane); drawSfx();
-    });
-    head.append(pre,
-      btn("↺ Reset", "Reset this channel's sound to its default", () => { SX.inst[lane] = sfxDefaultInst()[lane]; renderSfxCards(); sfxTest(lane); }),
+    const pick = sel(list.map((it, i) => [i, `${i + 1}. ${it.name || `Sound ${i + 1}`}`]), SX.slot[lane], (v) => { SX.slot[lane] = +v; renderSfxCards(); sfxTest(lane); });
+    pick.title = "The sound new notes on this channel use. Right-click notes › Change sound to switch notes you already have.";
+    const add = btn("+ Copy", "Duplicate this sound into a new slot (max 15)", () => { list.push({ ...o, name: (o.name || "Sound") + " 2" }); SX.slot[lane] = list.length - 1; renderSfxCards(); });
+    add.disabled = list.length >= 15;
+    head.append(pick, add,
+      btn("↺ Reset", "Reset this sound slot to its default", () => { const d = sfxDefaultInst(); list[SX.slot[lane]] = { ...(lane === 3 ? d[3] : SX.slot[lane] === 1 ? d[1] : d[0]) }; renderSfxCards(); sfxTest(lane); drawSfx(); }),
       btn("▶", "Test this sound", () => sfxTest(lane)),
       btn(lane === SX.recCh ? "● Recording here" : "Record here", "Record into this channel", () => sfxSetLane(lane)));
     card.appendChild(head);
+    const presets = SFX_PRESETS.filter((p) => (lane === 3 ? p.ch === 3 : p.ch !== 3 && (lane === 0 || !p.o.sweepShift)));
+    const pre = sel([["", "★ Load a preset into this slot…"], ...presets.map((p) => [p.id, p.name])], "", (v) => {
+      const p = SFX_PRESETS.find((x) => x.id === v); if (!p) return;
+      list[SX.slot[lane]] = sfxPresetInst(p);
+      $("sPresetTip").textContent = `${p.name}: ${p.tip}`;
+      renderSfxCards(); sfxTest(lane); drawSfx();
+    });
+    pre.style.marginTop = "6px"; pre.style.width = "100%";
+    card.appendChild(pre);
     const f = document.createElement("div"); f.className = "fields";
+    const nm = document.createElement("input"); nm.type = "text"; nm.value = o.name || ""; nm.style.minWidth = "120px";
+    nm.onchange = () => { o.name = nm.value.slice(0, 32); renderSfxCards(); };
+    f.append(field("Name", nm));
     if (lane !== 3) f.append(field("Duty", sel([[0, "12.5% thin"], [1, "25% bright"], [2, "50% full"], [3, "75%"]], o.duty, (v) => (o.duty = +v))));
     f.append(field("Volume", sel(r16, o.vol, (v) => (o.vol = +v))));
     f.append(field("Envelope", sel([[0, "Fade down"], [1, "Swell up"]], o.envUp ? 1 : 0, (v) => (o.envUp = v === "1"))));
@@ -4526,23 +4848,30 @@ function renderSfxCards() {
     f.append(field("Auto-stop", sel([[0, "Off (ring)"], [1, "On"]], o.len ? 1 : 0, (v) => { o.len = v === "1" ? +lenIn.value || 16 : null; lenIn.disabled = !o.len; })));
     f.append(field("Length (1–64 × 1/256 s)", lenIn));
     card.appendChild(f);
+    if (lane === 1 && o.sweepShift) { const n = document.createElement("div"); n.className = "hint"; n.style.marginTop = "6px"; n.textContent = "This sound has pitch sweep, which only plays on Pulse 1."; card.appendChild(n); }
     const info = document.createElement("details"); info.className = "info"; info.open = !!open[li];
     info.innerHTML = `<summary>ⓘ About ${SFX_LANE_NAMES[lane]} for sound effects</summary>${SFX_INFO[lane].html}`;
     card.appendChild(info);
     box.appendChild(card);
   });
 }
+const sfxPresetInst = (p) => ({ ...sfxDefaultInst()[p.ch], envUp: false, sweepTime: 0, sweepDown: false, sweepShift: 0, len: null, ...p.o, name: p.name });
 function sfxTest(lane) {
   if (!ensureAudio()) return;
-  sfxOnRegs(lane, SX.inst[lane], lane === 3 ? 84 : 72).forEach(([r, v]) => W(r, v));
+  sfxOnRegs(lane, sfxCurInst(lane), lane === 3 ? 84 : 72).forEach(([r, v]) => W(r, v));
   setTimeout(() => { if (!SX.playing) sfxOffRegs(lane).forEach(([r, v]) => W(r, v)); }, 400);
 }
-$("sResetAll").onclick = () => { if (confirmSafe("Reset all three channel sounds to their defaults?")) { SX.inst = sfxDefaultInst(); renderSfxCards(); } };
+$("sResetAll").onclick = () => {
+  if (!confirmSafe("Reset every sound slot to the defaults? Notes on extra slots go back to each channel's first sound.")) return;
+  SX.bank = sfxDefaultBank(); SX.slot = { 0: 0, 1: 1, 3: 0 };
+  SX.notes.forEach((n) => { n.inst = n.ch === 1 ? 1 : 0; });
+  renderSfxCards(); drawSfx();
+};
 // "Start from preset" (top bar): picks the channel and loads the sound
 $("sPreset").innerHTML = '<option value="">—</option>' + SFX_PRESETS.map((p) => `<option value="${p.id}">${p.name} (${SFX_LANE_NAMES[p.ch]})</option>`).join("");
 $("sPreset").onchange = () => {
   const p = SFX_PRESETS.find((x) => x.id === $("sPreset").value); if (!p) return;
-  SX.inst[p.ch] = { ...sfxDefaultInst()[p.ch], envUp: false, sweepTime: 0, sweepDown: false, sweepShift: 0, len: null, ...p.o };
+  sfxList(p.ch)[SX.slot[p.ch]] = sfxPresetInst(p);   // loads into that channel's current slot
   sfxSetLane(p.ch);
   $("sPresetTip").textContent = `${p.name}: ${p.tip}`;
   sfxTest(p.ch);
@@ -4550,30 +4879,44 @@ $("sPreset").onchange = () => {
 
 // ---- save / load / autosave for sound effects
 const SFX_FORMAT = "froggy-sound-lab-sfx", SFX_STORE = "froggySoundLab.sfx.v1";
-function sfxToJSON() { return { format: SFX_FORMAT, version: 1, name: $("sName").value, recCh: SX.recCh, release: $("sRelease").value, end: SX.end, inst: SX.inst, notes: SX.notes }; }
+function sfxToJSON() { return { format: SFX_FORMAT, version: 2, name: $("sName").value, recCh: SX.recCh, release: $("sRelease").value, end: SX.end, bank: SX.bank, slot: SX.slot, notes: SX.notes }; }
 function applySfx(o) {
   if (!o || o.format !== SFX_FORMAT) throw new Error("That .json isn't a Froggy Sound Lab sound effect.");
   sfxStop();
   $("sName").value = o.name || "sfx";
-  const d = sfxDefaultInst();
-  SX.inst = { 0: { ...d[0], ...(o.inst && o.inst[0]) }, 1: { ...d[1], ...(o.inst && o.inst[1]) }, 3: { ...d[3], ...(o.inst && o.inst[3]) } };
-  SX.notes = (o.notes || []).filter((n) => SFX_LANES.includes(n.ch) && Number.isFinite(n.f0) && Number.isFinite(n.midi)).map((n) => ({ bend: [], ...n }));
+  const d = sfxDefaultInst(), db = sfxDefaultBank();
+  if (o.bank && Array.isArray(o.bank.pulse) && Array.isArray(o.bank.noise)) {
+    SX.bank = { pulse: (o.bank.pulse.length ? o.bank.pulse : db.pulse).slice(0, 15).map((it) => ({ ...d[0], ...it })), noise: (o.bank.noise.length ? o.bank.noise : db.noise).slice(0, 15).map((it) => ({ ...d[3], ...it })) };
+    SX.slot = { 0: (o.slot && o.slot[0]) | 0, 1: o.slot && o.slot[1] != null ? o.slot[1] | 0 : 1, 3: (o.slot && o.slot[3]) | 0 };
+  } else {   // version 1: one sound per channel
+    SX.bank = { pulse: [{ ...d[0], ...(o.inst && o.inst[0]) }, { ...d[1], ...(o.inst && o.inst[1]) }], noise: [{ ...d[3], ...(o.inst && o.inst[3]) }] };
+    SX.slot = { 0: 0, 1: 1, 3: 0 };
+  }
+  SX.notes = (o.notes || []).filter((n) => SFX_LANES.includes(n.ch) && Number.isFinite(n.f0) && Number.isFinite(n.midi)).map((n) => ({ bend: [], ...n, inst: n.inst != null ? n.inst : n.ch === 1 ? 1 : 0 }));
   SX.nextId = Math.max(0, ...SX.notes.map((n) => n.id | 0)) + 1;
   SX.end = Math.max(1, o.end | 0 || 60); SX.pos = 0; SX.undoStack = []; sfxSel.clear(); SX.range = null; SV.x0 = 0; SV.zx = 1; updateSfxRangeUI();
   if (o.release) $("sRelease").value = o.release;
   sfxSetLane(SFX_LANES.includes(o.recCh) ? o.recCh : 0);
-  sfxChanged();
+  if ($("sfxWarn")) $("sfxWarn").classList.add("hidden");   // old warnings belong to the old effect
+  renderSfxCards(); sfxChanged();
 }
 const sfStatus = (t) => { $("sfStatus").textContent = t; };
 $("sfNew").onclick = () => {
   if (SX.notes.length && !confirmSafe("Start a new sound effect? Save first if you want to keep this one.")) return;
-  applySfx({ format: SFX_FORMAT, name: "froggy_sfx", notes: [], end: 60, inst: sfxDefaultInst() }); sfStatus("New effect");
+  applySfx({ format: SFX_FORMAT, name: "froggy_sfx", notes: [], end: 60, bank: sfxDefaultBank(), slot: { 0: 0, 1: 1, 3: 0 } }); vgmHandle = null; updateSfxLinked(); sfStatus("New effect");
 };
 $("sfSave").onclick = () => { download(JSON.stringify(sfxToJSON()), fileSafe($("sName").value, "sfx") + ".json"); sfStatus("Saved " + fileSafe($("sName").value, "sfx") + ".json"); };
-$("sfOpen").onclick = () => $("sfFile").click();
+$("sfOpen").onclick = async () => {
+  if (window.froggyDesktop && window.froggyDesktop.openSfx) {
+    const r = await window.froggyDesktop.openSfx(); if (!r || r.canceled) return;
+    try { applySfx(JSON.parse(new TextDecoder().decode(r.bytes))); vgmHandle = null; updateSfxLinked(); sfStatus("Opened " + r.name); } catch (err) { sfStatus("Couldn't open " + r.name + ": " + err.message); }
+    return;
+  }
+  $("sfFile").click();
+};
 $("sfFile").onchange = async () => {
   const f = $("sfFile").files[0]; $("sfFile").value = ""; if (!f) return;
-  try { applySfx(JSON.parse(await f.text())); sfStatus("Opened " + f.name); } catch (err) { sfStatus("Couldn't open " + f.name + ": " + err.message); }
+  try { applySfx(JSON.parse(await f.text())); vgmHandle = null; updateSfxLinked(); sfStatus("Opened " + f.name); } catch (err) { sfStatus("Couldn't open " + f.name + ": " + err.message); }
 };
 let sfxLastStored = null;
 function sfxAutosave() { try { if (SX.recording) return; const j = JSON.stringify(sfxToJSON()); if (j !== sfxLastStored) { localStorage.setItem(SFX_STORE, j); sfxLastStored = j; } } catch (e) { /* storage unavailable */ } }
@@ -5087,7 +5430,7 @@ document.addEventListener("keyup", (e) => {
 renderInstCards(); renderSfxCards(); renderSfxFxParams(); renderPatBtns(); updateEndChip(); updatePosUI(0); updateRegionUI(); drawRoll(); drawSfx();
 restoreAutosave(); sfxRestore(); updateSfxScrub(); updateSfxInfo();
 window.addEventListener("resize", () => { drawRoll(); drawSfx(); });
-window.__lab = { SV, SLEFT, getSfxBars: () => sfxBars, sfxNormalize, V, LEFT, getApu: () => apu, getBars: () => bars, getDrag: () => drag, M, SX, inst, sfxSel, renderSfx, applySfx, sfxToJSON, getSel: () => [...selection], songToJSON, applySong, noteOn, noteOff, transportStart, transportStop, setTab, sfxStop, Core };
+window.__lab = { SV, SLEFT, getSfxBars: () => sfxBars, sfxNormalize, V, LEFT, getApu: () => apu, getBars: () => bars, getDrag: () => drag, M, SX, inst, sfxSel, renderSfx, applySfx, sfxToJSON, sfxChanged, sfxChecks, sfxCascade, getSel: () => [...selection], songToJSON, applySong, noteOn, noteOff, transportStart, transportStop, setTab, sfxStop, Core };
 
 
 // ---- the manual (shown in Help ▸ About & Manual). {key:id} shows the current hotkey for an action.
@@ -5179,10 +5522,14 @@ const MANUAL = [
     <ul>
       <li>Columns are Game Boy frames (1/60 s). Channels: Pulse 1 (has pitch sweep), Pulse 2 and Noise.</li>
       <li><b>● Record total</b> runs the clock, so notes land where you play them, pauses and all. <b>● Record exact</b> has no clock: each note follows the last with no gaps (note length: as held, or a fixed number of frames).</li>
-      <li>Editing works like the music Pattern View: draw, drag, resize, box-select, copy / paste, right-click (move or copy to channel, copy to a frame, cascade, Volume, select inverted), zoom and pan.</li>
-      <li><b>SELECT strip</b>: drag to choose a stretch of time (drag the flags to adjust; click to clear). Play loops it, ⇄ <b>Select inverted</b> flips it, and <b>✂ Trim else</b> keeps only the selection. <b>✂ Trim silence</b> removes silence at either end.</li>
-      <li>Pitch-bend is recorded frame by frame. Effects: echo, echo on another channel, arpeggio, vibrato.</li>
-      <li><b>File ▸ Save</b> ({key:saveUge}) in this tab saves the .vgm for GB Studio's <code>assets/sounds</code>. File ▸ New / Open / Save project work on the effect.</li>
+      <li>Editing works like the music Pattern View: draw, drag, resize, box-select, copy / paste, zoom and pan. Right-click notes for: move or copy to a channel, copy to a frame, <b>Cascade</b>, <b>Volume</b>, <b>Change sound ▸</b> and select inverted. Right-click a channel button for <b>Delete all</b> and <b>Cascade all notes…</b>.</li>
+      <li><b>Cascade</b> moves notes by frames (all the same, or staggered), can make each note longer or shorter (later notes ripple so the gaps stay the same), and can work on the selected notes or every note on any channels you tick, <b>together</b> (in step) or <b>each channel on its own</b>.</li>
+      <li><b>Channel sounds</b> work like music instruments: each channel has numbered sound slots (Pulse 1 and Pulse 2 share theirs, Noise has its own, up to 15). <b>+ Copy</b> makes a new slot, the name box renames it, and ★ loads a preset into the slot. New notes use the slot shown on the card; <b>Change sound ▸</b> switches notes you already have.</li>
+      <li><b>SELECT strip</b>: drag to choose a stretch of time (drag the flags to adjust; click to clear). Play loops it. <b>⤢ Auto detect selection</b> fits it from the first note to the end of the last, ⇄ <b>Select inverted</b> flips it, and <b>✂ Trim else</b> keeps only the selection. <b>✂ Trim silence</b> removes silence at either end.</li>
+      <li>Pitch-bend is recorded frame by frame. <b>Velocity → volume</b> makes how hard you hit a MIDI key set the note's volume.</li>
+      <li><b>✨ Effects</b>: echo, cascade (softer copy of the previous note), echo on another channel, reverb on the next note, <b>fade out</b>, <b>fade in</b>, <b>fade in &amp; out</b> (stepped or smooth, optionally making the note longer and pushing later notes back), arpeggio and vibrato. Echoes can use a soft "Soft Echo" sound. Faded notes show a dark wedge.</li>
+      <li><b>File ▸ Save</b> ({key:saveUge}) in this tab saves the <b>.vgm</b> for GB Studio's <code>assets/sounds</code>. The first save asks where; after that the file stays linked, so Save writes over it (and the link comes back next time you open the app). <b>Save as…</b> ({key:saveUgeAs}) saves a copy. File ▸ New / Open / Save project work on the effect.</li>
+      <li><b>Edit ▸ Check song / effect</b> ({key:checkSong}) looks for silence at the start, an effect long enough to leave a gap in the music, Pulse 1 muting the melody, and sound cut off at the end. The same checks show after every save; they never stop the save, and most have a 🔧 fix button.</li>
       <li>Columns are frames: 60 per second. The SELECT strip shows the selected frames.</li>
     </ul>`],
   ["Hotkeys", () => `
@@ -5221,12 +5568,12 @@ const HK_ACTIONS = [
   { id: "fwdPage", group: "Transport", label: "Forward 1 page (1 s in Sound FX)", def: [], repeat: true, run: () => clickId(musicTab() ? "mTpgF" : "sTpgF") },
   { id: "loop", group: "Transport", label: "Loop on / off", def: [], run: () => clickId(musicTab() ? "mLoop" : "sLoop") },
   // File
-  { id: "saveUge", group: "File", label: "Save (.uge; Sound FX tab: .vgm)", def: ["Ctrl+S"], run: () => { if (musicTab()) saveUGE(false); else clickId("sExport"); return true; } },
-  { id: "saveUgeAs", group: "File", label: "Save as…", def: ["Ctrl+Shift+S"], run: () => { if (musicTab()) saveUGE(true); else clickId("sExport"); return true; } },
+  { id: "saveUge", group: "File", label: "Save (.uge; Sound FX tab: .vgm)", def: ["Ctrl+S"], run: () => { if (musicTab()) saveUGE(false); else saveVGM(false); return true; } },
+  { id: "saveUgeAs", group: "File", label: "Save as…", def: ["Ctrl+Shift+S"], run: () => { if (musicTab()) saveUGE(true); else saveVGM(true); return true; } },
   { id: "newSong", group: "File", label: "New song / effect", def: [], run: () => clickId(musicTab() ? "fNew" : "sfNew") },
   { id: "openSong", group: "File", label: "Open song / effect…", def: [], run: () => clickId(musicTab() ? "fOpen" : "sfOpen") },
   { id: "saveProject", group: "File", label: "Save project (.json)", def: [], run: () => clickId(musicTab() ? "fSave" : "sfSave") },
-  { id: "checkSong", group: "Edit", label: "Check song", def: [], run: () => (musicTab() ? clickId("fCheck") : false) },
+  { id: "checkSong", group: "Edit", label: "Check song / effect", def: [], run: () => clickId(musicTab() ? "fCheck" : "sfCheck") },
   // Edit
   { id: "undo", group: "Edit", label: "Undo", def: ["Ctrl+Z"], edit: true, run: () => { if (musicTab()) undo(); else sfxUndo(); return true; } },
   { id: "copy", group: "Edit", label: "Copy selected notes", def: ["Ctrl+C"], edit: true, run: () => { if (musicTab()) copySelection(false); else sfxCopy(false); return true; } },
@@ -5483,6 +5830,8 @@ $("webHotkeys").onclick = () => openHotkeys();
   // the .uge you were saving to last time stays linked (if it's the same song)
   const link = await D.getUgeLink();
   if (link && link.song === $("mName").value && !ugeHandle) { ugeHandle = { name: link.name, path: link.path }; updateLinked(); fStatus(`Linked to ${link.name} from last time — Ctrl+S saves there`); }
+  const vl = D.getVgmLink ? await D.getVgmLink() : null;
+  if (vl && vl.sfx === $("sName").value && !vgmHandle) { vgmHandle = { name: vl.name, path: vl.path }; updateSfxLinked(); sfStatus(`Linked to ${vl.name} from last time — Ctrl+S saves there`); }
 })();
 })();
 </script>

@@ -48,8 +48,8 @@ app.whenReady().then(() => {
   const act = (label, what) => ({ label, click: () => { if (win && !win.isDestroyed()) win.webContents.send("menu", what); } });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === "darwin" ? [{ role: "appMenu" }] : []),
-    { label: "File", submenu: [act("New song", "newSong"), act("Open song…", "openSong"), { type: "separator" }, act("Save", "saveUge"), act("Save as…", "saveUgeAs"), act("Save project", "saveProject"), { type: "separator" }, { role: process.platform === "darwin" ? "close" : "quit" }] },
-    { label: "Edit", submenu: [act("Undo", "undo"), { type: "separator" }, act("Cut", "cut"), act("Copy", "copy"), act("Paste", "paste"), act("Delete", "delete"), act("Select all", "selectAll"), { type: "separator" }, act("Check song", "checkSong"), { type: "separator" }, act("Hotkeys…", "hotkeys")] },
+    { label: "File", submenu: [act("New song / effect", "newSong"), act("Open…", "openSong"), { type: "separator" }, act("Save", "saveUge"), act("Save as…", "saveUgeAs"), act("Save project", "saveProject"), { type: "separator" }, { role: process.platform === "darwin" ? "close" : "quit" }] },
+    { label: "Edit", submenu: [act("Undo", "undo"), { type: "separator" }, act("Cut", "cut"), act("Copy", "copy"), act("Paste", "paste"), act("Delete", "delete"), act("Select all", "selectAll"), { type: "separator" }, act("Check song / effect", "checkSong"), { type: "separator" }, act("Hotkeys…", "hotkeys")] },
     { label: "View", submenu: [act("Zoom in", "zoomIn"), act("Zoom out", "zoomOut"), act("Reset zoom (one page)", "zoomReset"), act("All pages", "zoomAll"), { type: "separator" }, act("Switch Music / Sound FX", "switchTab"), { type: "separator" }, { role: "reload" }, { role: "toggleDevTools" }, { type: "separator" }, { role: "togglefullscreen" }] },
     { label: "Help", submenu: [act("About & Manual", "about"), act("Hotkeys…", "hotkeys"), { type: "separator" }, { label: "Releases on GitHub", click: () => shell.openExternal(RELEASES_URL) }] },
   ]));
@@ -91,6 +91,38 @@ ipcMain.handle("song:open", async () => {
   if (r.canceled || !r.filePaths.length) return { canceled: true };
   const file = r.filePaths[0];
   writeSettings({ lastUgeDir: path.dirname(file) });
+  return { path: file, name: path.basename(file), bytes: new Uint8Array(fs.readFileSync(file)) };
+});
+
+// ---- .vgm sound effects: same idea (native dialog, linked file remembered), plus opening effect projects (.json)
+const VGM_FILTER = [{ name: "VGM sound effect (GB Studio sound)", extensions: ["vgm"] }];
+ipcMain.handle("vgm:save", async (_e, { bytes, suggestedName, path: target }) => {
+  let file = target;
+  if (!file) {
+    const s = readSettings();
+    const dir = s.lastVgmDir && fs.existsSync(s.lastVgmDir) ? s.lastVgmDir : app.getPath("documents");
+    const r = await dialog.showSaveDialog(win, { title: "Save sound effect as .vgm", defaultPath: path.join(dir, suggestedName || "sfx.vgm"), filters: VGM_FILTER });
+    if (r.canceled || !r.filePath) return { canceled: true };
+    file = r.filePath;
+  }
+  fs.writeFileSync(file, Buffer.from(bytes));
+  writeSettings({ lastVgmDir: path.dirname(file) });
+  return { path: file, name: path.basename(file) };
+});
+ipcMain.handle("vgm:link", (_e, link) => { writeSettings({ vgmLink: link && link.path ? link : null }); });
+ipcMain.handle("vgm:getLink", () => {
+  const l = readSettings().vgmLink;
+  return l && l.path && fs.existsSync(l.path) ? l : null;
+});
+ipcMain.handle("sfx:open", async () => {
+  const s = readSettings();
+  const r = await dialog.showOpenDialog(win, {
+    title: "Open sound effect", defaultPath: s.lastSfxDir && fs.existsSync(s.lastSfxDir) ? s.lastSfxDir : undefined, properties: ["openFile"],
+    filters: [{ name: "Sound effect projects (.json)", extensions: ["json"] }],
+  });
+  if (r.canceled || !r.filePaths.length) return { canceled: true };
+  const file = r.filePaths[0];
+  writeSettings({ lastSfxDir: path.dirname(file) });
   return { path: file, name: path.basename(file), bytes: new Uint8Array(fs.readFileSync(file)) };
 });
 
