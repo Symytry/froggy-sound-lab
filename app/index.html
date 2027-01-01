@@ -75,6 +75,7 @@ canvas{width:100%;display:block;background:#0b0e09;border:1px solid var(--line);
 .livenote.on{visibility:visible}
 .ctxmenu{position:fixed;z-index:50;min-width:210px;background:#161c12;border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.55);max-height:calc(100vh - 16px);overflow-y:auto}
 .ctxmenu.hidden{display:none}
+.lenedit{position:fixed;z-index:60;width:54px;padding:1px 4px;font:700 12px system-ui;color:#ff6a5c;background:#10140c;border:1px solid #ff6a5c;border-radius:4px}
 .ctxhead{font-size:13px;color:var(--muted);padding:4px 8px 6px}
 .ctxlabel{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:#7d8a70;padding:6px 8px 2px}
 .ctxitem{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:5px;padding:6px 10px;font-size:14px}
@@ -224,8 +225,8 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         </div>
         <div class="row" id="toolBox" style="display:none">
           <div class="seg">
-            <button id="toolDraw" class="on" title="Click empty space to place a note; drag sideways to set its length">✏️ Draw</button>
-            <button id="toolSel" title="Drag on empty space to box-select notes">⬚ Select</button>
+            <button id="toolDraw" class="on" title="Click empty space to place a note; drag sideways to set its length (B)">✏️ Draw</button>
+            <button id="toolSel" title="Drag on empty space to box-select notes (V)">⬚ Select</button>
           </div>
           <label class="inline">Length <select id="mLen"><option value="1">1 row</option><option value="2" selected>2 rows</option><option value="4">4 rows</option><option value="8">8 rows</option><option value="16">16 rows</option></select></label>
         </div>
@@ -352,8 +353,8 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
         </div>
         <div class="row" id="sToolBox" style="display:none">
           <div class="seg">
-            <button id="sToolDraw" class="on" title="Click empty space to place a note; drag sideways to set its length">✏️ Draw</button>
-            <button id="sToolSel" title="Drag on empty space to box-select notes">⬚ Select</button>
+            <button id="sToolDraw" class="on" title="Click empty space to place a note; drag sideways to set its length (B)">✏️ Draw</button>
+            <button id="sToolSel" title="Drag on empty space to box-select notes (V)">⬚ Select</button>
           </div>
           <label class="inline">Length <select id="sLen"><option value="2">2 frames</option><option value="4">4 frames</option><option value="6" selected>6 frames</option><option value="8">8 frames</option><option value="12">12 frames</option><option value="16">16 frames</option><option value="30">30 frames</option></select></label>
         </div>
@@ -1436,6 +1437,33 @@ function noteEndInPage(a, base, r) {
   while (e < lim && !(a[base + e] && (a[base + e].note != null || a[base + e].fx === 14))) e++;
   return e;
 }
+// ---- Note length labels: a small number above each note's top-left corner (rows in Music, frames in Sound FX).
+// Double-click the number to type a new length. Shared by both views.
+const LEN_LABEL = { font: "700 11px system-ui", color: "#ff6a5c" };
+function drawLenLabel(g, list, info, x, y, len, barW, force) {
+  const t = String(len); g.font = LEN_LABEL.font;
+  const tw = g.measureText(t).width;
+  if (!force && barW < tw + 3) return;                 // too narrow: only shown when selected
+  const ly = Math.max(10, y - 2);
+  g.lineWidth = 3; g.strokeStyle = "rgba(10,14,8,0.85)"; g.strokeText(t, x + 1, ly);
+  g.fillStyle = LEN_LABEL.color; g.fillText(t, x + 1, ly);
+  list.push({ ...info, x: x - 1, y: ly - 11, w: tw + 5, h: 13 });
+}
+const hitLenLabel = (list, x, y) => { for (let i = list.length - 1; i >= 0; i--) { const b = list[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b; } return null; };
+/** A small box over the canvas to type a new length. onDone(value) gets the number, or nothing if cancelled. */
+function editLenBox(canvas, lab, value, max, onDone) {
+  const r = canvas.getBoundingClientRect(), box = document.createElement("input");
+  box.type = "number"; box.min = 1; box.max = max; box.value = value; box.className = "lenedit";
+  box.style.left = r.left + lab.x - 2 + "px"; box.style.top = r.top + lab.y - 4 + "px";
+  document.body.appendChild(box); box.focus(); box.select();
+  let done = false;
+  const finish = (ok) => { if (done) return; done = true; const v = Math.round(+box.value); box.remove(); if (ok && v >= 1) onDone(Math.min(max, v)); };
+  box.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); });
+  box.addEventListener("blur", () => finish(true));
+}
+/** Length in rows of the Music note at (ch, row): up to its note-off or the next note (or the song's end). */
+function musicNoteLen(ch, row) { const a = M.cells[ch], T = a.length; for (let i = row + 1; i < T; i++) if (a[i] && (a[i].note != null || isCut(a[i]))) return i - row; return T - row; }
+let lenLabels = [];
 // Grid line colours shared by the Music Pattern View and the Sound FX Effect view (background is #141a10)
 const GRID = { page: "#86a85a", bar: "#5c7445", beat: "#3b4a2f", step: "#283220", octave: "#3f4f32", lane: "#2a3522" };
 function drawRoll() {
@@ -1452,7 +1480,7 @@ function drawRoll() {
   const cw = colW(), base = M.viewPat * 64, act = activeLane(), T = totalRows();
   // relative rows to draw: everything that can show in the window (notes may start up to a page before it)
   const rS = Math.max(-base, Math.floor(V.x0) - 64), rE = Math.min(T - base, Math.ceil(V.x0 + visRows()) + 1);
-  bars = [];
+  bars = []; lenLabels = [];
   { const kids = $("patBtns").children; for (let i = 0; i < kids.length && i < M.patterns; i++) drawThumb(kids[i].querySelector("canvas"), i); }
   if (typeof updateFxApplyLabel === "function" && !$("fxPanel").classList.contains("hidden")) updateFxApplyLabel();
   const single = V.ch !== "all";
@@ -1512,6 +1540,7 @@ function drawRoll() {
         if (selected) { g.strokeStyle = "#ffffff"; g.lineWidth = 1.5; g.strokeRect(bx - 1, y - bh / 2 + 2.5, bw + 2, bh + 2); }
         if (bw > 30 && bh >= 11) { g.fillStyle = "#10140c"; g.font = "10px system-ui"; g.fillText(noteName(c.note), bx + 3, y + 7.5); }
         drawEffects(a, r, e, bx, y);
+        if (c.tag !== "fade" && xOfRow(r) >= LEFT) drawLenLabel(g, lenLabels, { ch, row: base + r }, bx, y - bh / 2 + 3.5, musicNoteLen(ch, base + r), bw, selected);
       }
     }
   } else {
@@ -1548,6 +1577,7 @@ function drawRoll() {
       g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(bx + bw - 3, y, 3, bh); // resize grip
       if (selected) { g.strokeStyle = "#ffffff"; g.lineWidth = 1.5; g.strokeRect(bx - 1, y - 1, bw + 2, bh + 2); }
       drawEffects(a, r, e, bx, y + 3);
+      if (c.tag !== "fade" && xOfRow(r) >= LEFT) drawLenLabel(g, lenLabels, { ch, row: base + r }, bx, y, musicNoteLen(ch, base + r), bw, selected);
     }
     // placement preview
     if (V.tool === "draw" && V.hover && !drag && !pasteMode && !hitBar(V.hover.x, V.hover.y)) {
@@ -1685,6 +1715,25 @@ function setNoteEnd(cells, ch, row, end) {
   for (let i = end; i < next; i++) if (isFxRow(a[i])) a[i] = null; // effects past the new end no longer apply
   if (end < next && end < T && !a[end]) a[end] = CUT();
 }
+roll.addEventListener("dblclick", (e) => {
+  const { x, y } = rollPos(e), lab = hitLenLabel(lenLabels, x, y); if (!lab) return;
+  const cur = musicNoteLen(lab.ch, lab.row);
+  editLenBox(roll, lab, cur, 256, (len) => setNoteLength(lab.ch, lab.row, len));
+});
+/** Give the Music note at (ch, row) a length in rows. It stops where the next note on its channel starts; pages are added if needed. */
+function setNoteLength(ch, row, len) {
+  const c = M.cells[ch][row]; if (!c || c.note == null) return;
+  const before = cloneCells(), want = row + len;
+  if (want > totalRows()) {
+    if (want > MAX_PAGES * 64) { rollMsg(`Can't make it that long: the song would need more than ${MAX_PAGES} pages.`); return; }
+    M.patterns = Math.ceil(want / 64); $("mPats").value = M.patterns; resizeCells(); renderPatBtns(true);
+  }
+  setNoteEnd(M.cells, ch, row, want);
+  pushUndo(before);
+  const got = musicNoteLen(ch, row);
+  selection = new Set([selKey(ch, row)]); drawRoll();
+  rollMsg(`${noteName(c.note)} on ${CH_NAMES[ch]} is now ${got} row${got > 1 ? "s" : ""} long${got < len ? " (it stops where the next note starts)" : ""}. Ctrl/Cmd+Z undoes.`);
+}
 roll.addEventListener("pointerdown", (e) => {
   if (e.button === 1 || (e.button === 0 && spaceHeld)) {
     if (spaceHeld) spacePanned = true;   // Space+drag (or middle-drag) pans
@@ -1709,6 +1758,8 @@ roll.addEventListener("pointerdown", (e) => {
     const n = (V.top - Math.floor(y / V.rowH)); if (n >= 0 && n <= noteMax(V.ch)) auditionNote(V.ch, n, M.chInst[V.ch]);
     return;
   }
+  const lab = !e.shiftKey && hitLenLabel(lenLabels, x, y);
+  if (lab) { selection = new Set([selKey(lab.ch, lab.row)]); drawRoll(); return; }   // double-click it to type a length
   const hit = hitBar(x, y);
   const base = M.viewPat * 64;
   if (hit) {
@@ -3187,7 +3238,7 @@ const SX = {
   cur: null, pos: 0, playTimer: null, undoStack: [], viewEnd: 60, range: null, recMode: "total", exactCursor: 0,
 };
 const sfxSel = new Set();     // note ids
-let sfxBars = [], sfxDrag = null;
+let sfxBars = [], sfxDrag = null, sfxLenLabels = [];
 
 // ---- register helpers (lane, instrument, pitch in MIDI semitones, optional volume, optional period offset)
 function sfxOnRegs(lane, o, midiF, vol, xAdd, envO) {
@@ -3796,7 +3847,7 @@ function drawSfx() {
     if (rg.inv) { shade(0, rg.s); shade(rg.e, Math.max(SX.end, rg.e)); } else shade(rg.s, rg.e);
   }
   // notes
-  sfxBars = [];
+  sfxBars = []; sfxLenLabels = [];
   const heldId = SX.recording && SX.cur && SX.cur.note && SX.cur.note.f1 == null ? SX.cur.note.id : null;
   const drawLane = (lane, ghost) => {
     const ns = laneNotes(lane);
@@ -3833,6 +3884,7 @@ function drawSfx() {
       if (bw > 28 && bh >= 9) { g.fillStyle = "#10140c"; g.font = `${Math.min(11, bh - 1)}px system-ui`; g.fillText(midiName(n.midi), x + 3, y + bh - 2); }
       if (single) { g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x + bw - 3, y, 3, bh); } // resize grip
       if (selected) { g.strokeStyle = "#ffffff"; g.lineWidth = 1.5; g.strokeRect(x - 1, y - 1, bw + 2, bh + 2); }
+      if (n.id !== heldId && sxOf(n.f0) >= SLEFT) drawLenLabel(g, sfxLenLabels, { id: n.id }, x, n.fx ? y - 5 : y, Math.max(1, f1 - n.f0), bw, selected);
     });
   };
   if (single) { for (const l of SFX_LANES) if (l !== SV.lane && l !== 3) drawLane(l, true); drawLane(SV.lane, false); }
@@ -4018,6 +4070,21 @@ const sNearRight = (b, x) => SV.lane !== "all" && x >= b.x + b.w - 5 && x <= b.x
 const sNearPlayhead = (x) => x >= SLEFT && Math.abs(x - sxOf(SX.pos)) <= 5;
 sfxCanvas.addEventListener("pointerenter", () => { overSfx = true; });
 sfxCanvas.addEventListener("pointerleave", () => { overSfx = false; if (!sfxDrag && SV.hover) { SV.hover = null; drawSfx(); } });
+sfxCanvas.addEventListener("dblclick", (e) => {
+  const { x, y } = sfxPos(e), lab = hitLenLabel(sfxLenLabels, x, y); if (!lab || SX.recording) return;
+  const n = SX.notes.find((q) => q.id === lab.id); if (!n) return;
+  editLenBox(sfxCanvas, lab, Math.max(1, sNoteEnd(n) - n.f0), 999, (len) => sfxSetNoteLength(n.id, len));
+});
+/** Give a Sound FX note a length in frames. It stops where the next note on its channel starts; the effect grows if needed. */
+function sfxSetNoteLength(id, len) {
+  const n = SX.notes.find((q) => q.id === id); if (!n) return;
+  sfxPushUndo();
+  n.f1 = Math.max(n.f0 + 1, Math.min(n.f0 + len, laneNextStart(n.ch, n.f0, n.id)));
+  SX.end = Math.max(SX.end, n.f1);
+  sfxSel.clear(); sfxSel.add(n.id); sfxChanged();
+  const got = n.f1 - n.f0;
+  sfxMsg(`${midiName(n.midi)} on ${SFX_LANE_NAMES[n.ch]} is now ${got} frame${got > 1 ? "s" : ""} long${got < len ? " (it stops where the next note starts)" : ""}. Ctrl/Cmd+Z undoes.`, true);
+}
 sfxCanvas.addEventListener("pointerdown", (e) => {
   const { x, y } = sfxPos(e);
   if (e.button === 1 || (e.button === 0 && spaceHeld)) {
@@ -4040,6 +4107,8 @@ sfxCanvas.addEventListener("pointerdown", (e) => {
     const m = sMidiAtY(y); if (m >= SFX_LO && m <= sfxHi(SV.lane)) sfxAudition(SV.lane, m);
     return;
   }
+  const lab = !e.shiftKey && hitLenLabel(sfxLenLabels, x, y);
+  if (lab) { sfxSel.clear(); sfxSel.add(lab.id); drawSfx(); return; }   // double-click it to type a length
   const hit = sfxHit(x, y);
   SV.fitLock = sfxFit();
   if (hit) {
@@ -5568,6 +5637,8 @@ const MANUAL = [
       <li><b>Open a channel</b> (the tabs above the notes, or click a channel name) to see it as a piano roll with note names. Note names match GB Studio and hUGETracker (middle C on a keyboard = C5). The other melodic channels show faintly behind it for reference.</li>
       <li>With ✏️ <b>Draw</b>: click to place a note and drag sideways to set its length. Drag a note's right edge to resize it. Drag notes to move them in time and pitch. With ⬚ <b>Select</b> (or in All channels), drag on empty space to box-select; Shift adds to the selection.</li>
       <li>Notes on a channel can't overlap (one note at a time). A move that would land on another note snaps back.</li>
+      <li><b>Tools:</b> {key:toolDraw} = ✏️ Draw, {key:toolSelect} = ⬚ Select (from All channels it opens a channel first).</li>
+      <li><b>Note length</b>: the red number above each note's top-left corner is its length in rows (frames in Sound FX). It hides on notes too short to fit it, unless the note is selected. <b>Double-click the number</b> to type a new length and press Enter (Esc cancels). A note stops where the next note on its channel starts, and pages are added if it runs past the end.</li>
       <li>Keys: {key:nudgeL} / {key:nudgeR} move 1 row, {key:nudgeLBig} / {key:nudgeRBig} move a bar; {key:semiUp} / {key:semiDown} a semitone, {key:octUp} / {key:octDown} an octave; {key:delete} deletes; {key:selectAll} selects the page; {key:escape} clears; {key:undo} undoes.</li>
       <li><b>Copy &amp; paste</b>: {key:copy} (or {key:cut}) shows a ghost that follows the mouse. Click anywhere to place a copy: up/down sets the pitch, and another lane or channel pastes there. {key:paste} pastes again; {key:escape} or right-click finishes.</li>
       <li><b>Right-click</b> the selected notes for: move / copy to another channel, copy to a page, <b>Cascade notes</b> (move later or earlier, optionally making every note longer while the later ones move back to make room), <b>Volume…</b> and <b>Change instrument</b>.</li>
@@ -5675,6 +5746,8 @@ const HK_ACTIONS = [
   { id: "saveProject", group: "File", label: "Save project (.json)", def: [], run: () => clickId(musicTab() ? "fSave" : "sfSave") },
   { id: "checkSong", group: "Edit", label: "Check song / effect", def: [], run: () => clickId(musicTab() ? "fCheck" : "sfCheck") },
   // Edit
+  { id: "toolDraw", group: "Edit", label: "Draw tool (place notes)", def: ["B"], edit: true, run: () => hkTool("draw") },
+  { id: "toolSelect", group: "Edit", label: "Select tool (box-select notes)", def: ["V"], edit: true, run: () => hkTool("select") },
   { id: "undo", group: "Edit", label: "Undo", def: ["Ctrl+Z"], edit: true, run: () => { if (musicTab()) undo(); else sfxUndo(); return true; } },
   { id: "copy", group: "Edit", label: "Copy selected notes", def: ["Ctrl+C"], edit: true, run: () => { if (musicTab()) copySelection(false); else sfxCopy(false); return true; } },
   { id: "cut", group: "Edit", label: "Cut selected notes", def: ["Ctrl+X"], edit: true, run: () => { if (musicTab()) copySelection(true); else sfxCopy(true); return true; } },
@@ -5716,9 +5789,20 @@ const HK_ACTIONS = [
   { id: "manual", group: "Help", label: "About & Manual", def: ["F1"], run: () => { openManual(); return true; } },
   { id: "hotkeys", group: "Help", label: "Hotkeys window", def: [], run: () => { openHotkeys(); return true; } },
 ];
+// Draw / Select tools work in a single-channel view; from All channels, open the channel being recorded into first
+function hkTool(t) {
+  if (musicTab()) {
+    if (V.ch === "all") { const tg = $("mTarget").value; setViewChannel(/^[0-3]$/.test(tg) ? +tg : 0); }
+    $(t === "draw" ? "toolDraw" : "toolSel").click(); rollMsg(t === "draw" ? "✏️ Draw tool" : "⬚ Select tool");
+  } else {
+    if (SV.lane === "all") sfxSetView(SX.recCh);
+    $(t === "draw" ? "sToolDraw" : "sToolSel").click(); sfxMsg(t === "draw" ? "✏️ Draw tool" : "⬚ Select tool", true);
+  }
+  return true;
+}
 const HK_BY_ID = Object.fromEntries(HK_ACTIONS.map((a) => [a.id, a]));
 const HK_FIXED = [
-  ["Piano", "A W S E D F T G Y H U J K O L P ;", "Play notes from the computer keyboard (white and black keys)"],
+  ["Piano", "A W S E D F T G Y H U J K O L P ;", "Play notes from the computer keyboard (white and black keys). A key you give a hotkey does its hotkey instead"],
   ["Piano", "Z / X", "Octave down / up for the computer keyboard"],
   ["Mouse", "Hold Space + drag (or middle-drag)", "Pan around the notes (Space tapped on its own plays/pauses if that's its binding)"],
   ["Mouse", "Shift + wheel, or Ctrl + Alt + wheel", "Zoom in and out"],
