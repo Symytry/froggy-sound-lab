@@ -304,11 +304,11 @@ kbd{display:inline-block;padding:0 6px;border:1px solid var(--line);border-botto
     <div class="card">
       <div class="row" style="margin-bottom:10px">
         <button id="sfNew" class="webonly">📄 New effect</button>
-        <button id="sfOpen" title="Open a sound effect saved from here (.json)" class="webonly">📂 Open effect…</button>
+        <button id="sfOpen" title="Open a sound effect: a .vgm (from here or anywhere) or a project saved from here (.json)" class="webonly">📂 Open effect…</button>
         <button id="sfSaveVgm" class="webonly primary" title="Save the effect as a .vgm that GB Studio reads (Ctrl+S). Save it into your project's assets/sounds folder.">💾 Save .vgm</button>
         <button id="sfSaveVgmAs" class="webonly" title="Save a copy as a new .vgm file (Ctrl+Shift+S)">Save .vgm as…</button>
         <button id="sfSave" class="webonly" title="Save a project file with the lab's editing extras (sound slots, effects, selection). GB Studio can't read this one — use .vgm for the game.">Save project (.json)</button>
-        <input id="sfFile" type="file" accept=".json" class="hidden">
+        <input id="sfFile" type="file" accept=".json,.vgm" class="hidden">
         <span id="sLinked" class="pill hidden"></span>
         <button id="sfCheck" class="webonly" title="Check the effect for things that can go wrong in GB Studio (silence, length, muted music channels)">🩺 Check effect</button>
         <span class="hint" id="sfStatus"></span>
@@ -1436,6 +1436,8 @@ function noteEndInPage(a, base, r) {
   while (e < lim && !(a[base + e] && (a[base + e].note != null || a[base + e].fx === 14))) e++;
   return e;
 }
+// Grid line colours shared by the Music Pattern View and the Sound FX Effect view (background is #141a10)
+const GRID = { page: "#86a85a", bar: "#5c7445", beat: "#3b4a2f", step: "#283220", octave: "#3f4f32", lane: "#2a3522" };
 function drawRoll() {
   const dpr = window.devicePixelRatio || 1;
   const w = roll.clientWidth || 600, h = rollH();
@@ -1460,7 +1462,7 @@ function drawRoll() {
     for (let n = lo; n <= hi; n++) {
       const y = yOfNote(n);
       g.fillStyle = isBlack(n) ? "#0d110a" : "#141a10"; g.fillRect(LEFT, y, w - LEFT, V.rowH);
-      if (n % 12 === 0) { g.fillStyle = "#2c3824"; g.fillRect(LEFT, y + V.rowH - 1, w - LEFT, 1); }
+      if (n % 12 === 0) { g.fillStyle = GRID.octave; g.fillRect(LEFT, y + V.rowH - 1, w - LEFT, 1); }
       if (V.hover && V.hover.note === n) { g.fillStyle = "rgba(155,188,15,0.08)"; g.fillRect(LEFT, y, w - LEFT, V.rowH); }
     }
   }
@@ -1472,8 +1474,9 @@ function drawRoll() {
     if (x < LEFT) continue;
     const page = ab % 64 === 0;
     if (!page && (cw < 3 ? ab % (cw * 4 < 4 ? 16 : 4) !== 0 : false)) continue;   // far out: only beat / bar lines
-    g.fillStyle = page ? "#5f7a3f" : ab % 16 === 0 ? "#3a4a2f" : ab % 4 === 0 ? "#222c1a" : "#171e12";
-    g.fillRect(x, 0, page ? 2 : ab % 4 === 0 ? 1 : 0.5, h);
+    // grid: page > bar (16 rows) > beat (4 rows) > row, each clearly brighter than the one below
+    g.fillStyle = page ? GRID.page : ab % 16 === 0 ? GRID.bar : ab % 4 === 0 ? GRID.beat : GRID.step;
+    g.fillRect(x, 0, page ? 2 : ab % 16 === 0 ? 1.5 : 1, h);
     if (page && ab < T) { g.fillStyle = "#8aa36a"; g.font = "600 10px system-ui"; g.fillText(`Page ${ab / 64 + 1}`, x + 4, h - 5); }
     else if (V.zx >= 2 && ab % 4 === 0) { g.fillStyle = "#4d5c40"; g.font = "9px system-ui"; g.fillText(String(ab % 64).padStart(2, "0"), x + 2, 9); }
   }
@@ -1491,7 +1494,7 @@ function drawRoll() {
     for (let ch = 0; ch < 4; ch++) {
       const y0 = ch * laneH, range = noteMax(ch), a = M.cells[ch];
       g.fillStyle = "#33402b"; g.fillRect(LEFT, y0, w, 1);
-      g.fillStyle = "#1a2214";
+      g.fillStyle = GRID.lane;
       for (let n = 12; n < range; n += 12) g.fillRect(LEFT, y0 + 8 + (1 - n / range) * (laneH - 20) + 3.5, w - LEFT, 1);
       for (let r = rS; r < rE; r++) {
         const c = a[base + r];
@@ -3765,14 +3768,14 @@ function drawSfx() {
     for (let m = lo; m <= hi; m++) {
       const y = (SV.top - m) * SV.rowH;
       g.fillStyle = isBlack(m) ? "#0d110a" : "#141a10"; g.fillRect(SLEFT, y, w - SLEFT, SV.rowH);
-      if (m % 12 === 0) { g.fillStyle = "#2c3824"; g.fillRect(SLEFT, y + SV.rowH - 1, w - SLEFT, 1); }
+      if (m % 12 === 0) { g.fillStyle = GRID.octave; g.fillRect(SLEFT, y + SV.rowH - 1, w - SLEFT, 1); }
       if (SV.hover && SV.hover.midi === m) { g.fillStyle = "rgba(155,188,15,0.08)"; g.fillRect(SLEFT, y, w - SLEFT, SV.rowH); }
     }
   } else {
     const ai = sfxLaneIdx(SX.recCh);
     g.fillStyle = "rgba(155,188,15,0.07)"; g.fillRect(0, ai * laneH, w, laneH);
     SFX_LANES.forEach((lane, li) => {
-      g.fillStyle = "#1a2214";
+      g.fillStyle = GRID.lane;
       for (let m = 48; m < sfxHi(lane); m += 12) g.fillRect(SLEFT, sYAll(lane, m), w - SLEFT, 1);
     });
   }
@@ -3782,8 +3785,8 @@ function drawSfx() {
     if (f < 0) continue;
     const x = sxOf(f); if (x < SLEFT) continue;
     const sec = f % 60 === 0, tenth = f % 6 === 0;
-    g.fillStyle = sec ? "#3a4a2f" : tenth ? "#222c1a" : "#171e12";
-    g.fillRect(x, 0, sec ? 1.5 : tenth ? 1 : 0.5, h);
+    g.fillStyle = sec ? GRID.bar : tenth ? GRID.beat : GRID.step;
+    g.fillRect(x, 0, sec ? 1.5 : 1, h);
   }
   // the time selection: shade it lightly in the notes area too
   const rg = sRulerDrag && sRulerDrag.preview ? sRulerDrag.preview : SX.range;
@@ -4901,6 +4904,98 @@ function applySfx(o) {
   renderSfxCards(); sfxChanged();
 }
 const sfStatus = (t) => { $("sfStatus").textContent = t; };
+/** Read a Game Boy .vgm (ours or any other) back into an effect: every trigger on Pulse 1, Pulse 2 or Noise becomes a note,
+ *  pitch changes without a trigger become pitch bends, and each different sound (duty, envelope, sweep, noise type, length)
+ *  becomes a sound slot. Wave writes are ignored (GB Studio's importer ignores Wave too). */
+function sfxFromVGM(bytes, name) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 0x40 || String.fromCharCode(...bytes.slice(0, 4)) !== "Vgm ") throw new Error("That file isn't a .vgm.");
+  const ver = dv.getUint32(0x08, true), rel = ver >= 0x150 ? dv.getUint32(0x34, true) : 0;
+  let i = rel ? 0x34 + rel : 0x40, samples = 0;
+  const writes = [];   // [frame, reg, val]
+  const frame = () => Math.round(samples / 735);
+  while (i < bytes.length) {
+    const c = bytes[i];
+    if (c === 0xB3) { writes.push([frame(), bytes[i + 1] + 0x10, bytes[i + 2]]); i += 3; }
+    else if (c === 0x61) { samples += dv.getUint16(i + 1, true); i += 3; }
+    else if (c === 0x62) { samples += 735; i++; }
+    else if (c === 0x63) { samples += 882; i++; }
+    else if (c >= 0x70 && c <= 0x7f) { samples += (c & 15) + 1; i++; }
+    else if (c === 0x66) break;
+    else if (c === 0x67) { i += 7 + dv.getUint32(i + 3, true); }                       // data block
+    else if (c >= 0x30 && c <= 0x3f) i += 2; else if ((c >= 0x40 && c <= 0x4e) || (c >= 0x50 && c <= 0x5f) || c === 0x4f) i += c === 0x4f ? 2 : 3;
+    else if (c >= 0xa0 && c <= 0xbf) i += 3; else if (c >= 0xc0 && c <= 0xdf) i += 4; else if (c >= 0xe0) i += 5;
+    else throw new Error(`Unknown VGM command 0x${c.toString(16)} at byte ${i}.`);
+  }
+  const frames = Math.max(1, frame());
+  const POLY = new Map(); for (let n = 63; n >= 0; n--) POLY.set(Core.notePoly(n) & 0xf7, n);
+  const xToMidi = (x) => 69 + 12 * Math.log2(131072 / (2048 - Math.min(2047, x)) / 440);
+  const regs = {}, st = { 0: null, 1: null, 3: null }, notes = [], keyOf = [];
+  const base = { 0: 0x10, 1: 0x15, 3: 0x1f };
+  const R = (r) => regs[r] | 0;
+  const pitchOf = (lane) => (lane === 3 ? (POLY.has(R(0x22) & 0xf7) ? POLY.get(R(0x22) & 0xf7) + 36 : 60) : xToMidi(((R(base[lane] + 4) & 7) << 8) | R(base[lane] + 3)));
+  const sound = (lane) => {
+    const b = base[lane], env = R(b + 2), len = R(b + 4) & 0x40 ? 64 - (R(b + 1) & 63) : null;
+    const o = { duty: lane === 3 ? 2 : R(b + 1) >> 6, vol: env >> 4, envUp: !!(env & 8), pace: env & 7, sweepTime: 0, sweepDown: false, sweepShift: 0, width7: lane === 3 && !!(R(0x22) & 8), len };
+    if (lane === 0) { const sw = R(0x10); o.sweepTime = (sw >> 4) & 7; o.sweepDown = !!(sw & 8); o.sweepShift = sw & 7; }
+    return o;
+  };
+  const endNote = (lane, f) => { const n = st[lane]; if (n) { n.f1 = Math.max(n.f0 + 1, f); st[lane] = null; } };
+  let wi = 0;
+  for (let f = 0; f <= frames; f++) {
+    const touched = new Set();
+    for (; wi < writes.length && writes[wi][0] === f; wi++) { const [, r, v] = writes[wi]; regs[r] = v; touched.add(r); }
+    for (const lane of SFX_LANES) {
+      const b = base[lane], r4 = b + 4;
+      if (touched.has(r4) && R(r4) & 0x80) {          // trigger: a new note
+        endNote(lane, f);
+        const o = sound(lane);
+        if (!(o.vol === 0 && !o.envUp)) {             // volume 0 with no swell is silence
+          const m = pitchOf(lane), midi = Math.round(m);
+          const n = { id: notes.length + 1, ch: lane, f0: f, f1: null, midi, bend: [], vol: o.vol, _o: o, _m: midi };
+          if (Math.abs(m - midi) >= 0.05 && lane !== 3) n.bend.push([0, Math.round((m - midi) * 100) / 100]);
+          notes.push(n); st[lane] = n;
+        }
+      } else if (st[lane]) {
+        if (touched.has(b + 2) && (R(b + 2) & 0xf8) === 0) endNote(lane, f);                           // DAC off: note off
+        else if (touched.has(b + 3) || touched.has(r4) || (lane === 3 && touched.has(0x22))) {       // pitch change: a bend
+          const n = st[lane], semis = Math.round((pitchOf(lane) - n._m) * 100) / 100, last = n.bend[n.bend.length - 1];
+          if (!last || last[1] !== semis) n.bend.push([f - n.f0, semis]);
+        }
+      }
+    }
+  }
+  const end = Math.max(1, frames - 1);
+  for (const lane of SFX_LANES) endNote(lane, end);
+  // one sound slot per different sound (volume is kept on each note)
+  const bank = { pulse: [], noise: [] }, key = (o) => JSON.stringify({ ...o, vol: 0, name: "" });
+  for (const n of notes) {
+    const t = SFX_TYPE(n.ch), list = bank[t], k = key(n._o);
+    let idx = list.findIndex((o) => key(o) === k);
+    if (idx < 0) { if (list.length < 15) { list.push({ ...n._o, name: `${name} ${t === "noise" ? "noise" : "pulse"} ${list.length + 1}` }); idx = list.length - 1; } else idx = 0; }
+    n.inst = idx; delete n._o; delete n._m;
+    if (!n.bend.some(([, v]) => v)) n.bend = [];
+  }
+  const d = sfxDefaultInst();
+  if (!bank.pulse.length) bank.pulse = [d[0], d[1]];
+  if (!bank.noise.length) bank.noise = [d[3]];
+  const used = [...new Set(notes.map((n) => n.ch))];
+  return { format: SFX_FORMAT, version: 2, name, end, bank, notes,
+    slot: { 0: notes.find((n) => n.ch === 0) ? notes.find((n) => n.ch === 0).inst : 0, 1: notes.find((n) => n.ch === 1) ? notes.find((n) => n.ch === 1).inst : Math.min(1, bank.pulse.length - 1), 3: 0 },
+    recCh: used.includes(SX.recCh) ? SX.recCh : used[0] ?? 0 };
+}
+/** Open an effect file: a .vgm (linked, so Ctrl+S saves back to it) or a .json project. */
+function openSfxFile(bytes, fileName, handle) {
+  try {
+    if (/\.vgm$/i.test(fileName)) {
+      applySfx(sfxFromVGM(bytes, fileName.replace(/\.vgm$/i, "")));
+      vgmHandle = handle || null; updateSfxLinked();
+      sfStatus(`Opened ${fileName}${vgmHandle ? " — Ctrl+S saves back to it" : ""}. Rebuilt from the sound chip writes: fades and echoes come back as separate notes.`);
+    } else {
+      applySfx(JSON.parse(new TextDecoder().decode(bytes))); vgmHandle = null; updateSfxLinked(); sfStatus("Opened " + fileName);
+    }
+  } catch (err) { sfStatus("Couldn't open " + fileName + ": " + err.message); }
+}
 $("sfNew").onclick = () => {
   if (SX.notes.length && !confirmSafe("Start a new sound effect? Save first if you want to keep this one.")) return;
   applySfx({ format: SFX_FORMAT, name: "froggy_sfx", notes: [], end: 60, bank: sfxDefaultBank(), slot: { 0: 0, 1: 1, 3: 0 } }); vgmHandle = null; updateSfxLinked(); sfStatus("New effect");
@@ -4909,14 +5004,18 @@ $("sfSave").onclick = () => { download(JSON.stringify(sfxToJSON()), fileSafe($("
 $("sfOpen").onclick = async () => {
   if (window.froggyDesktop && window.froggyDesktop.openSfx) {
     const r = await window.froggyDesktop.openSfx(); if (!r || r.canceled) return;
-    try { applySfx(JSON.parse(new TextDecoder().decode(r.bytes))); vgmHandle = null; updateSfxLinked(); sfStatus("Opened " + r.name); } catch (err) { sfStatus("Couldn't open " + r.name + ": " + err.message); }
+    openSfxFile(new Uint8Array(r.bytes), r.name, /\.vgm$/i.test(r.name) ? { name: r.name, path: r.path } : null);
     return;
   }
-  $("sfFile").click();
+  if (typeof window.showOpenFilePicker !== "function") { $("sfFile").click(); return; }
+  try {
+    const [h] = await window.showOpenFilePicker({ id: "froggy-vgm", types: [{ description: "Sound effects (.vgm, .json)", accept: { "application/octet-stream": [".vgm"], "application/json": [".json"] } }] });
+    const f = await h.getFile(); openSfxFile(new Uint8Array(await f.arrayBuffer()), f.name, /\.vgm$/i.test(f.name) ? h : null);
+  } catch (err) { if (!err || err.name !== "AbortError") $("sfFile").click(); }
 };
 $("sfFile").onchange = async () => {
   const f = $("sfFile").files[0]; $("sfFile").value = ""; if (!f) return;
-  try { applySfx(JSON.parse(await f.text())); vgmHandle = null; updateSfxLinked(); sfStatus("Opened " + f.name); } catch (err) { sfStatus("Couldn't open " + f.name + ": " + err.message); }
+  openSfxFile(new Uint8Array(await f.arrayBuffer()), f.name, null);
 };
 let sfxLastStored = null;
 function sfxAutosave() { try { if (SX.recording) return; const j = JSON.stringify(sfxToJSON()); if (j !== sfxLastStored) { localStorage.setItem(SFX_STORE, j); sfxLastStored = j; } } catch (e) { /* storage unavailable */ } }
@@ -5430,7 +5529,7 @@ document.addEventListener("keyup", (e) => {
 renderInstCards(); renderSfxCards(); renderSfxFxParams(); renderPatBtns(); updateEndChip(); updatePosUI(0); updateRegionUI(); drawRoll(); drawSfx();
 restoreAutosave(); sfxRestore(); updateSfxScrub(); updateSfxInfo();
 window.addEventListener("resize", () => { drawRoll(); drawSfx(); });
-window.__lab = { SV, SLEFT, getSfxBars: () => sfxBars, sfxNormalize, V, LEFT, getApu: () => apu, getBars: () => bars, getDrag: () => drag, M, SX, inst, sfxSel, renderSfx, applySfx, sfxToJSON, sfxChanged, sfxChecks, sfxCascade, getSel: () => [...selection], songToJSON, applySong, noteOn, noteOff, transportStart, transportStop, setTab, sfxStop, Core };
+window.__lab = { SV, SLEFT, getSfxBars: () => sfxBars, sfxNormalize, V, LEFT, getApu: () => apu, getBars: () => bars, getDrag: () => drag, M, SX, inst, sfxSel, renderSfx, applySfx, sfxToJSON, sfxChanged, sfxChecks, sfxCascade, sfxFromVGM, getSel: () => [...selection], songToJSON, applySong, noteOn, noteOff, transportStart, transportStop, setTab, sfxStop, Core };
 
 
 // ---- the manual (shown in Help ▸ About & Manual). {key:id} shows the current hotkey for an action.
@@ -5528,7 +5627,8 @@ const MANUAL = [
       <li><b>SELECT strip</b>: drag to choose a stretch of time (drag the flags to adjust; click to clear). Play loops it. <b>⤢ Auto detect selection</b> fits it from the first note to the end of the last, ⇄ <b>Select inverted</b> flips it, and <b>✂ Trim else</b> keeps only the selection. <b>✂ Trim silence</b> removes silence at either end.</li>
       <li>Pitch-bend is recorded frame by frame. <b>Velocity → volume</b> makes how hard you hit a MIDI key set the note's volume.</li>
       <li><b>✨ Effects</b>: echo, cascade (softer copy of the previous note), echo on another channel, reverb on the next note, <b>fade out</b>, <b>fade in</b>, <b>fade in &amp; out</b> (stepped or smooth, optionally making the note longer and pushing later notes back), arpeggio and vibrato. Echoes can use a soft "Soft Echo" sound. Faded notes show a dark wedge.</li>
-      <li><b>File ▸ Save</b> ({key:saveUge}) in this tab saves the <b>.vgm</b> for GB Studio's <code>assets/sounds</code>. The first save asks where; after that the file stays linked, so Save writes over it (and the link comes back next time you open the app). <b>Save as…</b> ({key:saveUgeAs}) saves a copy. File ▸ New / Open / Save project work on the effect.</li>
+      <li><b>File ▸ Save</b> ({key:saveUge}) in this tab saves the <b>.vgm</b> for GB Studio's <code>assets/sounds</code>. The first save asks where; after that the file stays linked, so Save writes over it (and the link comes back next time you open the app). <b>Save as…</b> ({key:saveUgeAs}) saves a copy. File ▸ New / Save project work on the effect.</li>
+      <li><b>File ▸ Open…</b> in this tab opens a <b>.vgm</b> (made here or anywhere) or a project <b>.json</b>. An opened .vgm stays linked, so Save writes back to it. A .vgm only holds sound-chip writes, so the notes are rebuilt from them: each different sound becomes a sound slot, and fades and echoes come back as separate notes. Save project (.json) keeps everything exactly as you made it.</li>
       <li><b>Edit ▸ Check song / effect</b> ({key:checkSong}) looks for silence at the start, an effect long enough to leave a gap in the music, Pulse 1 muting the melody, and sound cut off at the end. The same checks show after every save; they never stop the save, and most have a 🔧 fix button.</li>
       <li>Columns are frames: 60 per second. The SELECT strip shows the selected frames.</li>
     </ul>`],

@@ -117,8 +117,8 @@ ipcMain.handle("vgm:getLink", () => {
 ipcMain.handle("sfx:open", async () => {
   const s = readSettings();
   const r = await dialog.showOpenDialog(win, {
-    title: "Open sound effect", defaultPath: s.lastSfxDir && fs.existsSync(s.lastSfxDir) ? s.lastSfxDir : undefined, properties: ["openFile"],
-    filters: [{ name: "Sound effect projects (.json)", extensions: ["json"] }],
+    title: "Open sound effect", defaultPath: [s.lastSfxDir, s.lastVgmDir].find((d) => d && fs.existsSync(d)), properties: ["openFile"],
+    filters: [{ name: "Sound effects (.vgm, .json)", extensions: ["vgm", "json"] }],
   });
   if (r.canceled || !r.filePaths.length) return { canceled: true };
   const file = r.filePaths[0];
